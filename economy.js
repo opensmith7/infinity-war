@@ -18,7 +18,7 @@ const allRecruits=[...recruits,...theaterRecruits];
 const signatureCost=1000;
 const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 시 완전 회복'];
 const teacherRecruit=['teacher',30,'인접 아군을 한 계급 승급'];
-const vampireRecruit=['vampire',30,'인접한 적의 현재 체력·병력 20% 흡혈 · 자신의 최대 체력 20% 회복'];
+const vampireRecruit=['vampire',30,'인접한 적의 현재 체력·병력 20% 흡혈 · 자신의 최대 체력 20% 회복 · 흡혈마다 공격력과 최대 체력 +1'];
 const emissaryRecruit=['emissary',24,'인접한 적의 현재 체력과 계급이 모두 낮으면 회유'];
 const signatureRecruits=[
   ['dragon',signatureCost,'1~2칸 공격 · 지상·해상 표적에 광역 피해'],
@@ -153,6 +153,7 @@ function secureProperty(property,side){
       if(replacement==='ceo')unit.ceoCompany=index(unit.tile.x,unit.tile.y);
       unit.type=replacement;
       delete unit.capacity;
+      delete unit.drainGrowth;
       if(side==='blue')fieldSound(replacement==='sentinel'?'ceo-armored':'ceo-change');
       unit.rank=Math.min(startingRank(unit)+experience,rankNames.length-1);
       unit.hp=Math.min(unit.hp,maxHealth(unit));

@@ -61,7 +61,7 @@ function validateCampaign(record){
 function validCargo(unit){
   const cargo=unit.cargo;
   if(cargo==null)return true;
-  return canCarry(unit,cargo)&&validRank(cargo.rank)&&validSquad(cargo.squad,unit.side)&&validCapacity(cargo)&&Number.isSafeInteger(cargo.hp)&&cargo.hp>=1&&cargo.hp<=maxHealth(cargo)
+  return canCarry(unit,cargo)&&validRank(cargo.rank)&&validSquad(cargo.squad,unit.side)&&validCapacity(cargo)&&validDrainGrowth(cargo)&&Number.isSafeInteger(cargo.hp)&&cargo.hp>=1&&cargo.hp<=maxHealth(cargo)
     &&(cargo.readyTurn==null||validAmount(cargo.readyTurn))
     &&(cargo.revealedUntil==null||validAmount(cargo.revealedUntil));
 }
@@ -97,10 +97,10 @@ function createCampaignRecord(){
     droppedGear:[...fieldGear].map(([tile,id])=>({position:index(tile.x,tile.y),id})),
     funds:{...treasury},terrain:tiles.map(tile=>tile.key).join(''),
     units:units.map(unit=>({
-      side:unit.side,type:unit.type,hp:unit.hp,...(unit.capacity==null?{}:{capacity:unit.capacity}),rank:unitRank(unit),squad:unit.squad??null,moved:unit.moved,fired:unit.fired,gear:unit.gear??null,
+      side:unit.side,type:unit.type,hp:unit.hp,...(unit.drainGrowth===undefined?{}:{drainGrowth:unit.drainGrowth}),...(unit.capacity==null?{}:{capacity:unit.capacity}),rank:unitRank(unit),squad:unit.squad??null,moved:unit.moved,fired:unit.fired,gear:unit.gear??null,
       readyUntil:unit.readyTurn??null,...(unit.signatureOrigin==null?{}:{signatureOrigin:unit.signatureOrigin}),...(unit.ceoCompany==null?{}:{ceoCompany:unit.ceoCompany}),position:index(unit.tile.x,unit.tile.y),
       revealedUntil:unit.revealedUntil??null,lampUntil:unit.lampUntil??null,lampClaim:unit.lampClaim??null,
-      cargo:unit.cargo?{type:unit.cargo.type,hp:unit.cargo.hp,...(unit.cargo.capacity==null?{}:{capacity:unit.cargo.capacity}),gear:unit.cargo.gear??null,rank:unitRank(unit.cargo),squad:unit.cargo.squad??null,readyTurn:unit.cargo.readyTurn??null,...(unit.cargo.ceoCompany==null?{}:{ceoCompany:unit.cargo.ceoCompany})}:null
+      cargo:unit.cargo?{type:unit.cargo.type,hp:unit.cargo.hp,...(unit.cargo.drainGrowth===undefined?{}:{drainGrowth:unit.cargo.drainGrowth}),...(unit.cargo.capacity==null?{}:{capacity:unit.cargo.capacity}),gear:unit.cargo.gear??null,rank:unitRank(unit.cargo),squad:unit.cargo.squad??null,readyTurn:unit.cargo.readyTurn??null,...(unit.cargo.ceoCompany==null?{}:{ceoCompany:unit.cargo.ceoCompany})}:null
     })),
     sites:[...propertyStates].map(([tile,site])=>({
       position:index(tile.x,tile.y),owner:site.owner,progress:site.progress,...(site.autoRecruit?{autoRecruit:{...site.autoRecruit}}:{})
@@ -159,7 +159,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
   for(const tile of propertyStates.keys())if(tile.flooded)propertyStates.delete(tile);
   invalidateTerrain();
   units=snapshot.units.map(saved=>({
-    type:saved.type,side:saved.side,hp:saved.hp,capacity:saved.capacity,gear:saved.gear,rank:saved.rank,squad:saved.squad,ceoCompany:saved.ceoCompany,signatureOrigin:saved.signatureOrigin,tile:tiles[saved.position],
+    type:saved.type,side:saved.side,hp:saved.hp,capacity:saved.capacity,drainGrowth:saved.drainGrowth,gear:saved.gear,rank:saved.rank,squad:saved.squad,ceoCompany:saved.ceoCompany,signatureOrigin:saved.signatureOrigin,tile:tiles[saved.position],
     moved:saved.moved,fired:saved.fired,readyTurn:saved.readyUntil??undefined,
     revealedUntil:saved.revealedUntil??undefined,lampUntil:saved.lampUntil??undefined,lampClaim:saved.lampClaim?{...saved.lampClaim}:undefined,cargo:saved.cargo?{...saved.cargo,side:saved.side}:null
   }));

@@ -69,7 +69,7 @@ const unitRoles = {
   santa:'루돌프를 타고 비행하며 인접 육해공 대상을 기본 피해 1로 공격합니다. 인접 아군의 기본 공격력 +20%. 턴 종료 시 인접 아군을 최대 체력·병력의 10%만큼 회복합니다. 인접한 적이 없으면 장비가 없는 인접 아군 한 기에게 무작위 장비를 바로 장착해 줍니다.',
   dragonKnight:'인접 지상 유닛을 공격합니다. 한 번의 공격으로 받는 피해는 1이며, 선공이나 반격으로 적을 격파하면 체력을 전부 회복합니다.',
   teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
-  vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
+  vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈에 성공할 때마다 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
   emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
   scout:'이동력 6으로 빠르게 이동하고, 3칸 안의 지상 은폐 유닛을 탐지합니다.',
   antitank:'차량에 추가 피해를 줍니다.',
@@ -292,7 +292,7 @@ const unitRank=unit=>Math.max(unit.rank??0,startingRank(unit));
 const earnedRanks=unit=>unitRank(unit)-startingRank(unit);
 const rankName=unit=>rankNames[unitRank(unit)];
 const canAbsorbType=type=>!types[type].signature&&type!=='genie'&&type!=='dragonKnight';
-const maxHealth=unit=>unit.capacity??types[unit.type].hp??10;
+const maxHealth=unit=>unit.capacity??((types[unit.type].hp??10)+(unit.drainGrowth??0));
 
 function canStartAbsorption(unit){
   return !!unit&&unit.side===phase&&!unit.fired&&canAbsorbType(unit.type);
@@ -373,7 +373,8 @@ function targetClass(unit){
   return types[unit.type].targetClass??({air:'fixed',sea:'surface',land:'land'})[domain(unit)];
 }
 function targetPower(unit,target){
-  return isNeutralLamp(target)?0:types[unit.type].attacks[targetClass(target)]??0;
+  const base=isNeutralLamp(target)?0:types[unit.type].attacks[targetClass(target)]??0;
+  return base?base+(unit.drainGrowth??0):0;
 }
 function matchupBonus(unit,target){
   return (types[target.type].vehicle?(types[unit.type].vehicleBonus??0):0)
@@ -438,6 +439,7 @@ function describeAttack(unit){
   const counters=Object.entries(matchupBonuses[unit.type]??{})
     .map(([type,bonus])=>types[type].name+' +'+bonus);
   return '사거리 '+range+'칸 · 공격 대상 '+targets.join(' / ')
+    +(unit.drainGrowth?' · 흡혈 성장 공격력 +'+unit.drainGrowth:'')
     +(vehicleBonus?' · 차량 +'+vehicleBonus:'')
     +(counters.length?' · 특수 상성 '+counters.join(' / '):'');
 }
@@ -759,8 +761,10 @@ function support(unit,tile,operation){
     const drained=Math.floor(target.hp/5);
     const healed=Math.min(Math.floor(maxHealth(unit)/5),maxHealth(unit)-unit.hp);
     target.hp-=drained;
-    unit.hp+=healed;
-    message=unitDisplayName(unit)+' 흡혈 · '+unitDisplayName(target)+' '+drained+' 피해 · 자신 '+healed+' 회복';
+    unit.drainGrowth=(unit.drainGrowth??0)+1;
+    unit.hp+=healed+1;
+    message=unitDisplayName(unit)+' 흡혈 · '+unitDisplayName(target)+' '+drained+' 피해 · 자신 '+healed+' 회복'
+      +' · 공격력 +1 / 최대 체력 +1 (영구)';
   }else if(operation==='회유'){
     const target=at(tile);
     const previous=sideNames[target.side];

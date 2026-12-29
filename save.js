@@ -17,7 +17,7 @@ function saveTurn(){
     funds:{...treasury},
     services:[...tileServices].filter(([,usedRound])=>usedRound===round).map(([tile])=>index(tile.x,tile.y)),
     terrain:tiles.map(tile=>tile.key).join(''),
-    units:units.map(unit=>({side:unit.side,type:unit.type,hp:unit.hp,capacity:unit.capacity,rank:unitRank(unit),squad:unit.squad??null,moved:unit.moved,fired:unit.fired,...(unit.ceoCompany==null?{}:{ceoCompany:unit.ceoCompany}),position:index(unit.tile.x,unit.tile.y)})),
+    units:units.map(unit=>({side:unit.side,type:unit.type,hp:unit.hp,capacity:unit.capacity,drainGrowth:unit.drainGrowth,rank:unitRank(unit),squad:unit.squad??null,moved:unit.moved,fired:unit.fired,...(unit.ceoCompany==null?{}:{ceoCompany:unit.ceoCompany}),position:index(unit.tile.x,unit.tile.y)})),
     sites:[...propertyStates].map(([tile,property])=>({
       position:index(tile.x,tile.y), owner:property.owner, progress:property.progress,...(property.autoRecruit?{autoRecruit:{...property.autoRecruit}}:{})
     }))
@@ -35,6 +35,11 @@ function saveTurn(){
 function validCapacity(unit){
   return unit.capacity===undefined||(canAbsorbType(unit.type)&&Number.isSafeInteger(unit.capacity)
     &&unit.capacity>(types[unit.type].hp??10)&&unit.capacity%(types[unit.type].hp??10)===0);
+}
+
+function validDrainGrowth(unit){
+  return unit.drainGrowth===undefined||(unit.type==='vampire'&&validAmount(unit.drainGrowth)
+    &&Number.isSafeInteger(types.vampire.hp+unit.drainGrowth));
 }
 
 function validCeoCompany(unit,terrain){
@@ -82,7 +87,7 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
   const riverPositions=new Set(navigableRiverTiles(config.river).map(([x,y])=>y*config.field[0].length+x));
   const occupying=new Map(),summoned=new Set(),assigned=new Set();
   for(const unit of snapshot.units){
-    if(!unit||(!sides.has(unit.side)&&!(id==='random'&&isNeutralLamp(unit)))||!allowedTypes.has(unit.type)||!validRank(unit.rank)||!validSquad(unit.squad,unit.side)||!validCapacity(unit)||!Number.isSafeInteger(unit.hp)||unit.hp<1||unit.hp>maxHealth(unit)
+    if(!unit||(!sides.has(unit.side)&&!(id==='random'&&isNeutralLamp(unit)))||!allowedTypes.has(unit.type)||!validRank(unit.rank)||!validSquad(unit.squad,unit.side)||!validCapacity(unit)||!validDrainGrowth(unit)||!Number.isSafeInteger(unit.hp)||unit.hp<1||unit.hp>maxHealth(unit)
       ||!Number.isInteger(unit.position)||unit.position<0||unit.position>=original.length
       ||submerged.has(unit.position)||occupying.has(unit.position)||!Number.isFinite(movementCost(unit,{key:snapshot.terrain[unit.position],navigableRiver:riverPositions.has(unit.position)})))return false;
     if(['moved','fired'].some(key=>unit[key]!==undefined&&typeof unit[key]!=='boolean'))return false;
@@ -186,8 +191,8 @@ function resumeSavedTurn(preset=null){
   treasury.blue=snapshot.funds.blue;
   treasury.red=snapshot.funds.red;
   for(let i=0;i<tiles.length;i++)tiles[i].key=snapshot.terrain[i];
-  units=snapshot.units.map(({type,side,hp,capacity,rank,squad,ceoCompany,position,moved=false,fired=false})=>({
-    type,side,hp,capacity,rank,squad,ceoCompany,tile:tiles[position],moved,fired,cargo:null
+  units=snapshot.units.map(({type,side,hp,capacity,drainGrowth,rank,squad,ceoCompany,position,moved=false,fired=false})=>({
+    type,side,hp,capacity,drainGrowth,rank,squad,ceoCompany,tile:tiles[position],moved,fired,cargo:null
   }));
   for(const {position,owner,progress,autoRecruit} of snapshot.sites){
     const tile=tiles[position], property=propertyStates.get(tile);

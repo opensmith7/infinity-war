@@ -202,7 +202,7 @@ function renderContext(){
     }
     contextAbilityLabel.textContent=operation;
     const healing=Math.min(Math.floor(maxHealth(selected)/5),maxHealth(selected)-selected.hp);
-    contextAbility.title=operation==='흡혈'?'흡혈 · 피해 '+Math.floor(target.hp/5)+' / 회복 '+healing
+    contextAbility.title=operation==='흡혈'?'흡혈 · 피해 '+Math.floor(target.hp/5)+' / 회복 '+healing+' / 공격력·최대 체력 +1 (영구)'
       :'회유 · 이 유닛을 아군으로 합류';
   }
   const target=at(cursor);
