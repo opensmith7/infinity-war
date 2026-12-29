@@ -17,6 +17,7 @@ const boosterBonusPanel=document.querySelector('#booster-bonus');
 const boosterBonusCards=document.querySelector('#booster-bonus-cards');
 const boosterBonusOpen=document.querySelector('#booster-bonus-open');
 const boosterBonusRetry=document.querySelector('#booster-bonus-retry');
+const boosterBonusSkip=document.querySelector('#booster-bonus-skip');
 const boosterBonusNote=document.querySelector('#booster-bonus-note');
 const boosterChoices=[...boosterBonusCards.querySelectorAll('button')];
 let boosterDraws=null, boosterBonuses=null, pickingBoosterBonus=false, revealingBoosterBonus=false;
@@ -161,9 +162,13 @@ function claimBoosterBonus(side,index){
   const {tile,site,error}=boosterBonusDestination(side,type);
   if(error)return {type,error};
   const unit=deployRecruit(side,type,tile,0);
+  finishBoosterBonus(bonus);
+  return {type,unit,site};
+}
+
+function finishBoosterBonus(bonus){
   bonus.claimed++;
   bonus.choice=null;
-  return {type,unit,site};
 }
 
 function openFactionBoosters(side){
@@ -189,6 +194,7 @@ function renderBoosterBonus(){
   boosterDraw.hidden=!!bonus;
   boosterBonusCards.hidden=!choosing||retry;
   boosterBonusRetry.hidden=!retry;
+  boosterBonusSkip.disabled=!choosing;
   if(!choosing)return;
   if(retry){
     const type=shuffledBoosterBonus('blue')[bonus.choice];
@@ -375,6 +381,7 @@ async function resolvePlayerBoosterBonus(index){
   revealingBoosterBonus=true;
   boosterBonusCards.hidden=false;
   boosterBonusRetry.hidden=true;
+  boosterBonusSkip.disabled=true;
   const location=propertyStates.get(reward.site).name;
   writeCampaign();
   message=types[reward.type].name+' · 보너스 배치 완료';
@@ -403,6 +410,17 @@ boosterBonusCards.addEventListener('click',event=>{
 boosterBonusRetry.addEventListener('click',()=>{
   const bonus=pendingBoosterBonus('blue');
   if(bonus?.choice!=null)resolvePlayerBoosterBonus(bonus.choice);
+});
+boosterBonusSkip.addEventListener('click',()=>{
+  if(!boosterPanel.open||!pickingBoosterBonus||revealingBoosterBonus||phase!=='blue'||turnRunning||autoProgress)return;
+  const bonus=pendingBoosterBonus('blue');
+  if(!bonus)return;
+  finishBoosterBonus(bonus);
+  pickingBoosterBonus=false;
+  message='보너스 증원을 포기했습니다. 다음 팩을 개봉할 수 있습니다.';
+  writeCampaign();
+  render();
+  (boosterDraw.disabled?document.querySelector('#boosters-close'):boosterDraw).focus();
 });
 boosterDraw.addEventListener('click',async()=>{
   if(!boosterPanel.open||packOpening||revealingBoosterBonus||phase!=='blue'||turnRunning||autoProgress)return;

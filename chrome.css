@@ -1266,7 +1266,15 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   cursor: pointer;
 }
 #booster-bonus-cards button:is(:hover,:focus-visible) { filter: brightness(1.23); }
-#booster-bonus-open, #booster-bonus-retry { min-height: 44px; }
+#booster-bonus-open, #booster-bonus-retry, #booster-bonus-skip { min-height: 44px; }
+.booster-bonus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .45rem;
+  margin-top: .65rem;
+}
+#booster-bonus-skip { color: #c2cbc6; }
 #booster-bonus-cards[data-revealing] button:not([data-reveal-tier]) {
   opacity: .54;
 }
