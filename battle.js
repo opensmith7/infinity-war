@@ -5,7 +5,7 @@ const battleField = document.querySelector('#battle-field');
 const battleReport = document.querySelector('#battle-report');
 const battleClose = document.querySelector('#battle-close-label');
 const battlePhase = document.querySelector('#battle-phase');
-const battlePhaseLabels = { ready:'대치', firing:'선공', counter:'반격', result:'결과' };
+const battlePhaseLabels = { ready:'대치', firing:'선공', counter:'반격', firstCounter:'선제 반격', reflect:'피해 반사', result:'결과' };
 
 function setBattlePhase(stage){
   battleField.dataset.stage=stage;
@@ -137,7 +137,7 @@ function battleFormation(unit,id,attacking){
   return {models,single,update,healthLabel,showLoss};
 }
 
-function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,recovery=0,defenderRecovery=0,reason,promotions=[]}){
+function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,recovery=0,defenderRecovery=0,reason,promotions=[],firstCounterLoss=0,reflectedLoss=0}){
   const offense=battleFormation(attacker,'#attacking-formation',true);
   const defense=battleFormation(defender,'#defending-formation',false);
   const initial='교전 시작 · 공격측 '+offense.healthLabel(attacker.hp)+' / 방어측 '+defense.healthLabel(defender.hp);
@@ -145,6 +145,8 @@ function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,
     ?'체력 '+loss+' 피해 · '+formation.healthLabel(before-loss)
     :loss+'기 손실 · '+(before-loss)+'기 잔존';
   const result='공격측 '+lossLabel(offense,attacker.hp,attackerLoss)+' / 방어측 '+lossLabel(defense,defender.hp,defenderLoss)
+    +(firstCounterLoss?' · 선제 반격 '+firstCounterLoss:'')
+    +(reflectedLoss?' · 피해 반사 '+reflectedLoss:'')
     +(splashLoss?' · 인접 적 '+splashLoss+' 피해':'')
     +killRecoveryReport(attacker,defender,recovery,defenderRecovery);
   const justification=reason?'반격 없음 · '+reason.replace(/\.$/,''):'';
@@ -176,26 +178,27 @@ function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,
     battleSound(shooter.type,effect);
   }
 
-  function playVolley(shooter,target,from,formation,loss,stage,report,at){
-    const before=target.hp;
+  function playVolley(shooter,target,from,formation,loss,stage,report,at,earlierLoss=0){
+    const before=target.hp-earlierLoss;
     schedule(()=>{
       setBattlePhase(stage);
-      cue(shooter,target,from,formation,stage==='counter');
-      battleReport.textContent=stage==='counter'?'방어측 반격':'공격측 선공';
+      cue(shooter,target,from,formation,stage!=='firing');
+      battleReport.textContent=stage==='firing'?(firstCounterLoss?'공격측 공격':'공격측 선공'):'방어측 '+battlePhaseLabels[stage];
+      if(stage==='firing'&&firstCounterLoss)battlePhase.textContent='공격';
     },at);
     schedule(()=>{battleReport.textContent=report;},at+impactDelay);
 
-    if(formation.single||before>formation.models.length){
+    if(formation.single||target.hp>formation.models.length){
       schedule(()=>{
         if(loss){
           fieldSound(loss===before?'collapse':'impact');
           showHit(formation.models[0]);
         }
-        setSurvivors(formation,before,loss);
+        setSurvivors(formation,target.hp,earlierLoss+loss);
       },at+impactDelay);
       return at+volleyDuration+160;
     }
-    formation.models.slice(before-loss).reverse().forEach((model,index)=>{
+    formation.models.slice(before-loss,before).reverse().forEach((model,index)=>{
       const impact=at+impactDelay+index*casualtyInterval;
       schedule(()=>{
         if(index===0){
@@ -256,8 +259,13 @@ function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,
       battleClose.textContent='전장으로';
     };
 
-    const afterFirst=playVolley(attacker,defender,offense,defense,defenderLoss,'firing','선공 · 방어측 '+lossLabel(defense,defender.hp,defenderLoss),startDelay);
-    const afterCounter=attackerLoss
+    const afterDefense=firstCounterLoss
+      ?playVolley(defender,attacker,defense,offense,firstCounterLoss,'firstCounter','선제 반격 · 공격측 '+lossLabel(offense,attacker.hp,firstCounterLoss),startDelay)
+      :startDelay;
+    const afterFirst=firstCounterLoss===attacker.hp?afterDefense:playVolley(attacker,defender,offense,defense,defenderLoss,'firing',(firstCounterLoss?'공격':'선공')+' · 방어측 '+lossLabel(defense,defender.hp,defenderLoss),afterDefense);
+    const afterCounter=reflectedLoss
+      ?playVolley(defender,attacker,defense,offense,reflectedLoss,'reflect','피해 반사 · 공격측 '+lossLabel(offense,attacker.hp-firstCounterLoss,reflectedLoss),afterFirst,firstCounterLoss)
+      :attackerLoss&&!firstCounterLoss
       ?playVolley(defender,attacker,defense,offense,attackerLoss,'counter','방어측 '+defense.healthLabel(defender.hp-defenderLoss)+' 반격 · 공격측 '+lossLabel(offense,attacker.hp,attackerLoss),afterFirst)
       :afterFirst;
     schedule(settle,afterCounter);

@@ -115,8 +115,10 @@ function previewTarget(tile){
   const blocked=attackStatus(selected,target);
   if(blocked)targetPreview.textContent=unitDisplayName(target)+' · '+blocked;
   else{
-    const {defenderLoss,attackerLoss}=exchange(selected,target);
-    targetPreview.textContent=unitDisplayName(target)+' · 주는 피해 '+defenderLoss+' · 받는 반격 '+attackerLoss;
+    const {defenderLoss,attackerLoss,firstCounterLoss,reflectedLoss}=exchange(selected,target);
+    targetPreview.textContent=unitDisplayName(target)+' · 주는 피해 '+defenderLoss+' · 받는 피해 '+attackerLoss;
+    if(firstCounterLoss)targetPreview.textContent+=' · 선제 반격 '+firstCounterLoss;
+    if(reflectedLoss)targetPreview.textContent+=' · 피해 반사 '+reflectedLoss;
     if(defenderLoss===target.hp)targetPreview.textContent+=' · 격파 예상';
     const advantage=matchupBonus(selected,target);
     if(advantage)targetPreview.textContent+=' · 상성 +'+advantage;

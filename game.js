@@ -49,7 +49,7 @@ const types = {
   santa:{name:'산타클로스',mark:'산',signature:true,hp:50,domain:'air',move:5,min:1,max:1,sonar:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
   emissary:{name:'요정 사절',mark:'요',domain:'air',hp:12,move:4,min:1,max:1,attacks:{land:2}},
   dragonKnight:{name:'드래곤나이트',mark:'룡',hp:5,move:4,min:1,max:1,attacks:{land:8}},
-  teacher:{name:'선생님',mark:'선',hp:10,move:3,attacks:{}},
+  teacher:{name:'선생님',mark:'선',hp:10,move:3,attacks:{},firstCounterPower:3},
   vampire:{name:'뱀파이어',mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
   genie:{name:'램프의 지니',mark:'지',hp:15,domain:'air',move:9,min:1,max:2,sonar:2,attacks:{land:11,fixed:11,rotor:11,surface:11,submerged:11}},
   carrier:{name:'항공모함', mark:'모', domain:'sea', transport:'air', move:3, attacks:{}}
@@ -68,7 +68,7 @@ const unitRoles = {
   sentinel:'세 칸까지 공격하고 거점을 점령합니다. 턴 종료 시 인접 아군을 2씩 회복합니다.',
   santa:'루돌프를 타고 비행하며 인접 육해공 대상을 기본 피해 1로 공격합니다. 인접 아군의 기본 공격력 +20%. 턴 종료 시 인접 아군을 최대 체력·병력의 10%만큼 회복합니다. 인접한 적이 없으면 장비가 없는 인접 아군 한 기에게 무작위 장비를 바로 장착해 줍니다.',
   dragonKnight:'인접 지상 유닛을 공격합니다. 한 번의 공격으로 받는 피해는 1이며, 선공이나 반격으로 적을 격파하면 체력을 전부 회복합니다.',
-  teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다.',
+  teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
   vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
   emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
   scout:'이동력 6으로 빠르게 이동하고, 3칸 안의 지상 은폐 유닛을 탐지합니다.',
@@ -415,8 +415,7 @@ function santaAttackBonus(unit,from){
   return supported ? .2 : 0;
 }
 
-function damage(unit,target,from=unit.tile){
-  const power=targetPower(unit,target);
+function damage(unit,target,from=unit.tile,power=targetPower(unit,target)){
   if(!power)return 0;
   const cover=domain(target)==='land'&&unit.type!=='mortar'?terrainDefense(target.tile):0;
   const bonus=matchupBonus(unit,target);
@@ -473,6 +472,16 @@ function checkCapture(unit){
   if(!treasury&&isBasicInfantry(unit)&&unit.tile.key===(unit.side==='blue'?'R':'B'))finish(unit.side,'적 본부를 점령했습니다.');
 }
 function exchange(attacker,defender,from=attacker.tile){
+  const firstCounterPower=types[defender.type].firstCounterPower;
+  if(firstCounterPower){
+    const exposed={...attacker,tile:from};
+    const firstCounterLoss=attacker.type==='genie'?0:Math.min(attacker.hp,
+      Math.ceil(damage(defender,exposed,defender.tile,firstCounterPower)*defender.hp/maxHealth(defender)));
+    const remaining=attacker.hp-firstCounterLoss;
+    const defenderLoss=remaining?Math.min(defender.hp,damage({...attacker,hp:remaining},defender,from)):0;
+    const reflectedLoss=defenderLoss<defender.hp?Math.min(remaining,defenderLoss):0;
+    return {defenderLoss,attackerLoss:firstCounterLoss+reflectedLoss,firstCounterLoss,reflectedLoss};
+  }
   const defenderLoss=Math.min(defender.hp,damage(attacker,defender,from));
   const defenderRemaining=defender.hp-defenderLoss;
   const survivor={...defender,hp:defenderRemaining};
@@ -504,14 +513,15 @@ function attack(unit,target){
   const unitsBefore=new Set(activeFactions());
   const attacker={...unit};
   const defender={...target};
-  const {defenderLoss,attackerLoss,reason}=exchange(unit,target);
+  const {defenderLoss,attackerLoss,reason,firstCounterLoss,reflectedLoss}=exchange(unit,target);
   let splashLoss=0;
   unit.fired=true;
-  recordShot(unit);
+  if(firstCounterLoss!==unit.hp)recordShot(unit);
+  if(firstCounterLoss)recordShot(target);
   target.hp-=defenderLoss;
   const breath=unit.type==='dragon'&&domain(target)!=='air';
   const amount=breath?6:types[unit.type].splash;
-  if(amount){
+  if(amount&&firstCounterLoss!==unit.hp){
     const splash=(breath?opponents(unit.side):own(target.side)).filter(other=>other!==target
       &&!isNeutralLamp(other)&&(breath||domain(other)==='land')&&distance(target.tile,other.tile)===1);
     for(const other of splash){
@@ -521,7 +531,7 @@ function attack(unit,target){
     }
   }
   if(attackerLoss){
-    recordShot(target);
+    if(firstCounterLoss===undefined)recordShot(target);
     unit.hp-=attackerLoss;
   }
   const recovery=target.hp<=0&&unit.hp>0?killRecovery(unit):0;
@@ -536,8 +546,12 @@ function attack(unit,target){
     promotions.push(types[participant.type].name+' '+rankName(participant)+' 승급');
   }
   const lossText=(unit,loss)=>types[unit.type].hp?'체력 '+loss+' 피해':loss+'기 손실';
-  message=types[unit.type].name+' 선공 · 방어측 '+lossText(target,defenderLoss)
-    +(attackerLoss?' · 반격으로 공격측 '+lossText(unit,attackerLoss):' · 반격 없음')
+  message=(firstCounterLoss
+    ?'선생님 선제 반격 · 공격측 '+lossText(unit,firstCounterLoss)
+      +(firstCounterLoss===attacker.hp?' · 공격 취소':' · 방어측 '+lossText(target,defenderLoss))
+    :types[unit.type].name+' 선공 · 방어측 '+lossText(target,defenderLoss))
+    +(firstCounterLoss===undefined?(attackerLoss?' · 반격으로 공격측 '+lossText(unit,attackerLoss):' · 반격 없음'):'')
+    +(reflectedLoss?' · 피해 반사 · 공격측 '+lossText(unit,reflectedLoss):'')
     +(splashLoss?' · 인접 적 합계 '+splashLoss+' 피해':'')
     +killRecoveryReport(attacker,defender,recovery,defenderRecovery)
     +(enteredLamp?' · 램프 상태로 전환':'')
@@ -556,7 +570,7 @@ function attack(unit,target){
       if(phase!=='done'&&!territoryVictory())checkStalemate();
     }
   }
-  return {attacker,defender,attackerLoss,defenderLoss,splashLoss,recovery,defenderRecovery,reason,promotions};
+  return {attacker,defender,attackerLoss,defenderLoss,splashLoss,recovery,defenderRecovery,reason,promotions,firstCounterLoss,reflectedLoss};
 }
 function exchangeScore(unit,target,from=unit.tile){
   const {defenderLoss,attackerLoss}=exchange(unit,target,from);

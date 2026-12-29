@@ -195,8 +195,10 @@ function renderContext(){
     contextAttack.disabled=!!blocked;
     if(blocked)contextAttack.title=blocked;
     else{
-      const {defenderLoss,attackerLoss}=exchange(selected,target);
-      contextAttack.title='공격 · 피해 '+defenderLoss+' / 반격 '+attackerLoss;
+      const {defenderLoss,attackerLoss,firstCounterLoss,reflectedLoss}=exchange(selected,target);
+      contextAttack.title='공격 · 피해 '+defenderLoss+' / 받는 피해 '+attackerLoss
+        +(firstCounterLoss?' · 선제 반격 '+firstCounterLoss:'')
+        +(reflectedLoss?' · 피해 반사 '+reflectedLoss:'');
     }
     contextAbilityLabel.textContent=operation;
     const healing=Math.min(Math.floor(maxHealth(selected)/5),maxHealth(selected)-selected.hp);
