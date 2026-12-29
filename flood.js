@@ -1,0 +1,158 @@
+'use strict';
+
+const floodStart=40, floodInterval=3, floodWidth=4;
+let floodDepth=null, lastFloodDepth=0, retreatRoutes=new Map();
+
+function floodDepthAt(x,y,width,height){
+  // Normalize the world-space radius in units of one hex width.
+  const halfWidth=(width-.5)/2;
+  const halfHeight=(height-1)*rowHeight/cellWidth/2;
+  const dx=x+(y&1)*.5-halfWidth;
+  const dy=y*rowHeight/cellWidth-halfHeight;
+  return Math.hypot(halfWidth,halfHeight)-Math.hypot(dx,dy);
+}
+
+function firstFloodDepth(width,height){
+  const outerRadius=Math.hypot((width-.5)/2,(height-1)*rowHeight/cellWidth/2);
+  return outerRadius-campaignInteriorSize/2;
+}
+
+function prepareFlood(){
+  floodDepth=territoryVictory()?firstFloodDepth(columns,rows):null;
+  lastFloodDepth=0;
+  retreatRoutes.clear();
+  for(const tile of tiles)tile.floodDepth=floodDepthAt(tile.x,tile.y,columns,rows);
+}
+
+function floodLimit(turn,depth=floodDepth){
+  if(depth===null||turn<floodStart)return 0;
+  return depth+Math.floor((turn-floodStart)/floodInterval)*floodWidth;
+}
+
+function nextFloodTurn(){
+  return round<floodStart?floodStart:floodStart+(1+Math.floor((round-floodStart)/floodInterval))*floodInterval;
+}
+
+function floodWarningLimit(){
+  return floodDepth!==null&&nextFloodTurn()-round<=floodInterval?floodLimit(nextFloodTurn()):0;
+}
+
+function floodRisk(tile){
+  return !!tile&&!tile.flooded&&tile.floodDepth<floodWarningLimit();
+}
+
+function markFlooded(tile){
+  tile.flooded=true;
+  tile.key='w';
+  tile.navigableRiver=false;
+}
+
+function restoreFlood(){
+  lastFloodDepth=floodLimit(round);
+  for(const tile of tiles)if(tile.floodDepth<lastFloodDepth)markFlooded(tile);
+}
+
+function advanceFlood(){
+  if(floodDepth===null)return '';
+  retreatRoutes.clear();
+  const limit=floodLimit(round);
+  if(limit<=lastFloodDepth)return '';
+  lastFloodDepth=limit;
+  let sites=0;
+  const flooded=tiles.filter(tile=>!tile.flooded&&tile.floodDepth<limit);
+  for(const tile of flooded){
+    markFlooded(tile);
+    if(propertyStates.delete(tile))sites++;
+    tileServices.delete(tile);
+    fieldGear.delete(tile);
+  }
+  invalidateTerrain();
+  const lost=units.filter(unit=>unit.tile.flooded);
+  const losses=lost.reduce((sum,unit)=>sum+(isNeutralLamp(unit)?0:1+Number(!!unit.cargo)),0);
+  units=units.filter(unit=>!unit.tile.flooded);
+  if(selected&&!units.includes(selected))selected=null;
+  for(const unit of lost)dropLostEquipment(unit);
+  if(treasureTile?.flooded)placeTreasure(treasureTile);
+
+  const survivors=activeFactions();
+  const routed=units.filter(unit=>unit.side&&!survivors.includes(unit.side));
+  units=units.filter(unit=>!routed.includes(unit));
+  for(const unit of routed)dropLostEquipment(unit);
+  for(const site of propertyStates.values()){
+    if(site.capturer&&!units.includes(site.capturer)){site.capturer=null;site.progress=0;}
+  }
+  if([...lost,...routed].some(unit=>unit.type==='genie'))placeNeutralLamp();
+  const notice='침수 발생 · 거점 '+sites+'곳 · 유닛 '+losses+'기 파괴';
+  fieldSound('flood');
+  if(!survivors.length){
+    phase='done';
+    selected=null;
+    message=notice+' · 모든 진영이 마지막 거점을 잃었습니다.';
+    fieldSound('draw');
+    showCampaignOutcome(null,message);
+  }else if(!survivors.includes('blue')||survivors.length===1){
+    finish(survivors[0],notice+(survivors.includes('blue')?' · 모든 상대 진영이 점령지를 잃었습니다.':' · 마지막 점령지를 잃었습니다.'));
+  }
+  return notice;
+}
+
+function retreatFromFlood(unit){
+  if(unit.moved||isLamp(unit)||!floodRisk(unit.tile))return false;
+  const options=[...reachable(unit).keys()];
+  let destination=options.filter(tile=>!floodRisk(tile))
+    .sort((a,b)=>b.floodDepth-a.floodDepth)[0];
+  if(!destination){
+    const key=domain(unit);
+    if(!retreatRoutes.has(key)){
+      const safe=tiles.filter(tile=>!tile.flooded&&!floodRisk(tile)&&Number.isFinite(movementCost(unit,tile)));
+      retreatRoutes.set(key,stepsTo(unit,safe));
+    }
+    const route=retreatRoutes.get(key);
+    const current=route.get(unit.tile)??Infinity;
+    destination=options.filter(tile=>(route.get(tile)??Infinity)<current)
+      .sort((a,b)=>route.get(a)-route.get(b))[0];
+    destination??=options.filter(tile=>tile.floodDepth>unit.tile.floodDepth)
+      .sort((a,b)=>b.floodDepth-a.floodDepth)[0];
+  }
+  if(!destination)return false;
+  move(unit,destination);
+  return true;
+}
+
+function renderFlood(){
+  const warning=document.querySelector('#flood-warning');
+  warning.hidden=floodDepth===null||round<floodStart-floodInterval;
+  if(warning.hidden)return;
+  warning.dataset.active=String(round>=floodStart);
+  const label=round>=floodStart?'서든 데스 진행 중':'서든 데스 예고';
+  const countdown=phase==='done'?'침수 종료':'다음 침수까지 '+(nextFloodTurn()-round)+'턴';
+  const text=label+' · '+countdown;
+  if(warning.textContent!==text)warning.textContent=text;
+}
+
+function drawFloodZone(ctx,left,top,right,bottom){
+  if(floodDepth===null||round<floodStart-floodInterval)return;
+  const warningLimit=floodWarningLimit();
+  for(let y=Math.max(0,Math.floor((top-cellHeight)/rowHeight));y<=Math.min(rows-1,Math.ceil(bottom/rowHeight));y++){
+    for(let x=Math.max(0,Math.floor(left/cellWidth)-2);x<=Math.min(columns-1,Math.ceil(right/cellWidth));x++){
+      const tile=tiles[index(x,y)];
+      if(tile.flooded||tile.floodDepth>=warningLimit)continue;
+      const [px,py]=fieldPoint(tile);
+      ctx.save();
+      ctx.translate(px,py);
+      tilePath(ctx);
+      ctx.fillStyle='#ff932f20';
+      ctx.fill();
+      ctx.clip();
+      ctx.beginPath();
+      for(let offset=-cellHeight;offset<cellWidth;offset+=12){
+        ctx.moveTo(offset,0);
+        ctx.lineTo(offset+cellHeight,cellHeight);
+      }
+      ctx.lineWidth=2;
+      ctx.strokeStyle='#ffc96654';
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
