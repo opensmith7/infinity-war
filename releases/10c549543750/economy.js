@@ -16,6 +16,7 @@ const theaterRecruits=[
 ];
 const allRecruits=[...recruits,...theaterRecruits];
 const signatureCost=1000;
+const deitySummonLimit=7;
 const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 시 완전 회복'];
 const wukongRecruit=['wukong',45,'공중 · 여의봉 1~2칸 · 지상 분신 소환'];
 const michaelRecruit=['michael',45,'공중 · 인접 지상·공중 공격 · 대상 계급에 따라 기본 위력 1~18'];
@@ -25,7 +26,7 @@ const emissaryRecruit=['emissary',24,'인접한 적의 현재 체력과 계급�
 const signatureRecruits=[
   ['dragon',signatureCost,'1~2칸 공격 · 지상·해상 표적에 광역 피해'],
   ['colossus',signatureCost,'강력한 인접 공격 · 지상·해상·공중 타격'],
-  ['deity',signatureCost,'체력 100 · 인접 지상·공중 공격 · 소환 실패 시 체력 -10'],
+  ['deity',signatureCost,'체력 100 · 소환 유닛 최대 '+deitySummonLimit+'기 · 소환 실패 시 체력 -10'],
   ['sentinel',signatureCost,'원거리 공격 · 점령 · 인접 아군 회복'],
   ['santa',signatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
 ];
@@ -250,14 +251,18 @@ function signatureInService(side,type){
 }
 
 const factionProductionLimit=30;
-function factionUnitCount(side,type=null){
+function factionUnitCount(side,matches=null){
   let count=0;
   for(const unit of units){
     for(let member=unit;member;member=member.cargo){
-      if(member.side===side&&(!type||member.type===type))count++;
+      if(member.side===side&&(!matches||matches(member)))count++;
     }
   }
   return count;
+}
+
+function deitySummonCount(side){
+  return factionUnitCount(side,unit=>unit.deitySummon===true);
 }
 
 function recruitStatus(side,tile,cost,type=workshopOffers(tile)[0]?.[0]){

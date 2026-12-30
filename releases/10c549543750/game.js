@@ -67,7 +67,7 @@ const unitRoles = {
   dragon:'1~2칸 안의 육해공 표적을 공격합니다. 지상·해상 표적은 주변 적에게도 6 피해를 줍니다.',
   colossus:'인접한 지상·수상 표적을 강하게 타격하고 공중에는 잔해를 던집니다.',
   genie:'중립 램프는 인접한 점령 유닛이 한 번에 획득합니다. 지니가 쓰러지면 다른 곳에 중립 램프로 나타납니다. 이동과 공격을 모두 마치면 램프가 되어 다음 자기 턴을 쉽니다. 램프 상태로 적 신 옆에서 자기 턴을 마치면 다른 곳에 중립 램프로 나타납니다. 인접한 적 점령 유닛이 같은 진영으로 세 번 시도하면 램프를 차지합니다. 선공 시 반격을 받지 않습니다.',
-  deity:'인접 지상·공중 대상을 기본 피해 1로 공격합니다. 자기 턴 시작 시 발밑의 적 거점을 중립화합니다. 턴 종료 시 보병을 소환합니다. 빈 칸이 없으면 체력 10을 잃습니다. 1% 확률로 보병 대신 대천사 미카엘을 소환합니다. 아군 미카엘이 이미 있으면 보병을 소환합니다.',
+  deity:'인접 지상·공중 대상을 기본 피해 1로 공격합니다. 자기 턴 시작 시 발밑의 적 거점을 중립화합니다. 턴 종료 시 보병을 소환합니다. 진영당 소환 유닛이 '+deitySummonLimit+'기에 도달하면 소환을 건너뜁니다. 소환을 시도할 때 배치할 지상 칸이 없으면 체력 10을 잃습니다. 1% 확률로 보병 대신 대천사 미카엘을 소환합니다. 아군 미카엘이 이미 있으면 보병을 소환합니다.',
   sentinel:'세 칸까지 공격하고 거점을 점령합니다. 턴 종료 시 인접 아군을 2씩 회복합니다.',
   santa:'루돌프를 타고 비행하며 인접 육해공 대상을 기본 피해 1로 공격합니다. 인접 아군의 기본 공격력 +20%. 턴 종료 시 인접 아군을 최대 체력·병력의 10%만큼 회복합니다. 인접한 적이 없으면 장비가 없는 인접 아군 한 기에게 무작위 장비를 바로 장착해 줍니다.',
   dragonKnight:'인접 지상 유닛을 공격합니다. 한 번의 공격으로 받는 피해는 1이며, 선공이나 반격으로 적을 격파하면 체력을 전부 회복합니다.',
@@ -622,6 +622,7 @@ function finishSpecialTurn(side,roll=Math.random){
       }
     }
     if(unit.type==='deity'){
+      if(deitySummonCount(side)>=deitySummonLimit)continue;
       const open=unit.tile.neighbors.filter(tile=>!floodRisk(tile)&&Number.isFinite(movementCost(unit,tile))&&!at(tile));
       const tile=open.find(tile=>!propertyStates.has(tile))??open[0];
       if(!tile){
@@ -637,8 +638,8 @@ function finishSpecialTurn(side,roll=Math.random){
         continue;
       }
       const chance=roll();
-      const type=chance<.01&&!factionUnitCount(side,'michael')?'michael':'infantry';
-      const summoned={type,side,tile,hp:maxHealth({type}),moved:true,fired:true,cargo:null};
+      const type=chance<.01&&!factionUnitCount(side,ally=>ally.type==='michael')?'michael':'infantry';
+      const summoned={type,side,tile,hp:maxHealth({type}),moved:true,fired:true,cargo:null,deitySummon:true};
       units.push(summoned);
       summonOnField(summoned);
       if(side==='blue'||type!=='infantry')notices.push(sideNames[side]+' · '+types[type].name+' 소환');
@@ -744,7 +745,7 @@ function wukongCloneTile(unit){
   if(unit?.type!=='wukong'||unit.fired||!sideCanAct(unit.side))return null;
   const tile=launchTile(unit.tile,'wukongClone',true,true);
   if(!tile||factionUnitCount(unit.side)>=factionProductionLimit)return null;
-  if(factionUnitCount(unit.side,'wukongClone')>=2)return null;
+  if(factionUnitCount(unit.side,ally=>ally.type==='wukongClone')>=2)return null;
   return tile;
 }
 
