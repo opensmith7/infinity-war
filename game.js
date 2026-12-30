@@ -51,6 +51,7 @@ const types = {
   dragonKnight:{name:'드래곤나이트',mark:'룡',hp:5,move:4,min:1,max:1,attacks:{land:8}},
   wukong:{name:'손오공',mark:'오',domain:'air',hp:16,move:5,min:1,max:2,attacks:{land:7,fixed:5,rotor:5,surface:4}},
   wukongClone:{name:'손오공 분신',mark:'분',...infantryStats},
+  michael:{name:'대천사 미카엘',mark:'미',domain:'air',hp:18,move:5,min:1,max:1,attacks:{land:1,fixed:1,rotor:1}},
   teacher:{name:'선생님',mark:'선',hp:10,move:3,attacks:{},firstCounterPower:3},
   vampire:{name:'뱀파이어',mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
   genie:{name:'램프의 지니',mark:'지',hp:15,domain:'air',move:9,min:1,max:2,sonar:2,attacks:{land:11,fixed:11,rotor:11,surface:11,submerged:11}},
@@ -66,12 +67,13 @@ const unitRoles = {
   dragon:'1~2칸 안의 육해공 표적을 공격합니다. 지상·해상 표적은 주변 적에게도 6 피해를 줍니다.',
   colossus:'인접한 지상·수상 표적을 강하게 타격하고 공중에는 잔해를 던집니다.',
   genie:'중립 램프는 인접한 점령 유닛이 한 번에 획득합니다. 지니가 쓰러지면 다른 곳에 중립 램프로 나타납니다. 이동과 공격을 모두 마치면 램프가 되어 다음 자기 턴을 쉽니다. 램프 상태로 적 신 옆에서 자기 턴을 마치면 다른 곳에 중립 램프로 나타납니다. 인접한 적 점령 유닛이 같은 진영으로 세 번 시도하면 램프를 차지합니다. 선공 시 반격을 받지 않습니다.',
-  deity:'인접 지상·공중 대상을 기본 피해 1로 공격합니다. 자기 턴 시작 시 발밑의 적 거점을 중립화합니다. 턴 종료 시 보병을 소환합니다. 빈 칸이 없으면 체력 10을 잃습니다. 드물게 드래곤이나 균열 거수를 소환합니다.',
+  deity:'인접 지상·공중 대상을 기본 피해 1로 공격합니다. 자기 턴 시작 시 발밑의 적 거점을 중립화합니다. 턴 종료 시 보병을 소환합니다. 빈 칸이 없으면 체력 10을 잃습니다. 1% 확률로 보병 대신 대천사 미카엘을 소환합니다. 아군 미카엘이 이미 있으면 보병을 소환합니다.',
   sentinel:'세 칸까지 공격하고 거점을 점령합니다. 턴 종료 시 인접 아군을 2씩 회복합니다.',
   santa:'루돌프를 타고 비행하며 인접 육해공 대상을 기본 피해 1로 공격합니다. 인접 아군의 기본 공격력 +20%. 턴 종료 시 인접 아군을 최대 체력·병력의 10%만큼 회복합니다. 인접한 적이 없으면 장비가 없는 인접 아군 한 기에게 무작위 장비를 바로 장착해 줍니다.',
   dragonKnight:'인접 지상 유닛을 공격합니다. 한 번의 공격으로 받는 피해는 1이며, 선공이나 반격으로 적을 격파하면 체력을 전부 회복합니다.',
   wukong:'근두운으로 비행하며 여의봉으로 1~2칸의 지상·공중·수상 유닛을 공격합니다. 공격 기회를 써서 인접한 빈 지상 칸에 분신을 소환합니다. 진영당 분신은 최대 2기입니다.',
   wukongClone:'보병과 같은 능력으로 이동·공격·점령할 수 있습니다. 소환 다음 턴부터 행동합니다.',
+  michael:'심판의 검으로 인접한 지상·공중 적을 공격합니다. 기본 위력은 대상의 계급에 따라 이병 1에서 5성 장군 18까지 계급당 1씩 증가합니다.',
   teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
   vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈에 성공할 때마다 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
   emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
@@ -378,7 +380,11 @@ function targetClass(unit){
 }
 function targetPower(unit,target){
   const base=isNeutralLamp(target)?0:types[unit.type].attacks[targetClass(target)]??0;
-  return base?base+(unit.drainGrowth??0):0;
+  return base?base+(unit.type==='michael'?unitRank(target):unit.drainGrowth??0):0;
+}
+function judgmentLabel(unit,target){
+  const power=unit?.type==='michael'?targetPower(unit,target):0;
+  return power?'심판의 검 '+power+' ('+rankName(target)+')':'';
 }
 function matchupBonus(unit,target){
   return (types[target.type].vehicle?(types[unit.type].vehicleBonus??0):0)
@@ -443,6 +449,7 @@ function describeAttack(unit){
   const counters=Object.entries(matchupBonuses[unit.type]??{})
     .map(([type,bonus])=>types[type].name+' +'+bonus);
   return '사거리 '+range+'칸 · 공격 대상 '+targets.join(' / ')
+    +(unit.type==='michael'?' · 심판의 검 1~18':'')
     +(unit.drainGrowth?' · 흡혈 성장 공격력 +'+unit.drainGrowth:'')
     +(vehicleBonus?' · 차량 +'+vehicleBonus:'')
     +(counters.length?' · 특수 상성 '+counters.join(' / '):'');
@@ -630,12 +637,8 @@ function finishSpecialTurn(side,roll=Math.random){
         continue;
       }
       const chance=roll();
-      const origin=unit.signatureOrigin??side;
-      const hasSummon=units.some(ally=>(ally.signatureOrigin??ally.side)===origin
-        &&(ally.type==='dragon'||ally.type==='colossus'));
-      const type=!hasSummon&&chance<.01?(chance<.005?'dragon':'colossus'):'infantry';
+      const type=chance<.01&&!factionUnitCount(side,'michael')?'michael':'infantry';
       const summoned={type,side,tile,hp:maxHealth({type}),moved:true,fired:true,cargo:null};
-      if(type!=='infantry'&&origin!==side)summoned.signatureOrigin=origin;
       units.push(summoned);
       summonOnField(summoned);
       if(side==='blue'||type!=='infantry')notices.push(sideNames[side]+' · '+types[type].name+' 소환');
@@ -882,6 +885,12 @@ function action(tile,directInput=false,choice=null){
     }
     return;
   }
+  if(selected?.type==='michael'&&occupant&&canAttack(selected,occupant)){
+    if(choice==='attack')combat=attack(selected,occupant);
+    else if(!choice)message=unitDisplayName(occupant)+' · '+judgmentLabel(selected,occupant);
+    render(true);
+    return combat;
+  }
   if(choice&&!isOptionalCombatAbility(operation))return;
   if(commands.length&&!repeatedTarget){
     message=unitDisplayName(occupant)+' · 아군 명령을 선택하세요.';
@@ -1046,7 +1055,7 @@ function render(focus=false){
         unit&&(unitFactionName(unit)+' '+unitDisplayName(unit)+' · '+rankName(unit)+' · 체력 '+unit.hp),
         actionable&&'행동 가능',unit?.gear&&('장착 장비 '+equipment[unit.gear].name),unit?.cargo&&(types[unit.cargo.type].name+' 수송 중'),transport&&(unit?'탑승 가능':selected?.type==='carrier'?'출격 가능':'하차 가능'),
         operation&&(operation==='흡혈'?'흡혈 가능 · 피해 '+Math.floor(unit.hp/5):operation+' 가능'),unit&&isLamp(unit)&&('램프 점령 '+lampClaimLabel(unit)),lampClaim&&'램프 점령 시도 가능',
-        dropped&&(equipment[dropped].name+' · 턴 종료 시 소멸'),treasure&&(treasureClaim?'보물 상자 열기 가능':'보물 상자'),moving&&'이동 가능',blocked,attacking&&('공격 가능 · 주는 피해 '+forecast.defenderLoss+' · 받는 반격 '+forecast.attackerLoss)
+        dropped&&(equipment[dropped].name+' · 턴 종료 시 소멸'),treasure&&(treasureClaim?'보물 상자 열기 가능':'보물 상자'),moving&&'이동 가능',blocked,attacking&&judgmentLabel(selected,unit),attacking&&('공격 가능 · 주는 피해 '+forecast.defenderLoss+' · 받는 반격 '+forecast.attackerLoss)
       ].filter(Boolean).join(', '));
     }
     const marker=unit&&isLamp(unit)&&(lampClaim||unit.lampClaim)?(unit.lampClaim?.count??0)+'/'+lampClaimTarget(unit):operation==='가교'?'＋':operation==='수로'?'≈':operation==='수리'?'✚':isOptionalCombatAbility(operation)?operation:transport?'⇄':moving?'◇':'';

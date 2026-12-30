@@ -13,6 +13,7 @@ const contextAllies=document.querySelector('#context-allies');
 const contextProduction=document.querySelector('#context-production');
 const contextAttack=document.querySelector('#context-attack');
 const contextAbility=document.querySelector('#context-ability');
+const contextAttackLabel=contextAttack.lastElementChild;
 contextAttack.addEventListener('click',event=>dispatchTileAction(cursor,event.isTrusted,'attack'));
 contextAbility.addEventListener('click',event=>dispatchTileAction(cursor,event.isTrusted,contextAbility.dataset.choice));
 const contextAbilityLabel=document.querySelector('#context-ability-label');
@@ -192,16 +193,19 @@ function renderContext(){
   const choosing=isOptionalCombatAbility(operation);
   const canSummon=open&&!autoProgress&&!turnRunning&&!engagement.open&&!equipmentPanel.open
     &&selected?.tile===cursor&&wukongCloneTile(selected);
-  contextAttack.hidden=!choosing;
+  const target=at(cursor);
+  const judging=open&&!autoProgress&&!turnRunning&&selected?.type==='michael'
+    &&target&&canAttack(selected,target);
+  contextAttack.hidden=!choosing&&!judging;
   contextAbility.hidden=!choosing&&!canSummon;
   contextAbility.dataset.choice=choosing?'ability':'summonClone';
   if(canSummon){
     contextAbilityLabel.textContent='분신 소환';
     contextAbility.title='공격 기회를 사용해 인접 지상 칸에 분신을 소환합니다. 진영당 최대 2기.';
   }
-  if(choosing){
+  if(choosing||judging){
     contextProduction.hidden=true;
-    const target=at(cursor);
+    contextAttackLabel.textContent=judging?'공격 '+targetPower(selected,target):'공격';
     const blocked=attackStatus(selected,target);
     contextAttack.disabled=!!blocked;
     if(blocked)contextAttack.title=blocked;
@@ -211,12 +215,14 @@ function renderContext(){
         +(firstCounterLoss?' · 선제 반격 '+firstCounterLoss:'')
         +(reflectedLoss?' · 피해 반사 '+reflectedLoss:'');
     }
+    if(judging)contextAttack.title+=' · '+judgmentLabel(selected,target);
+  }
+  if(choosing){
     contextAbilityLabel.textContent=operation;
     const healing=Math.min(Math.floor(maxHealth(selected)/5),maxHealth(selected)-selected.hp);
     contextAbility.title=operation==='흡혈'?'흡혈 · 피해 '+Math.floor(target.hp/5)+' / 회복 '+healing+' / 공격력·최대 체력 +1 (영구)'
       :'회유 · 이 유닛을 아군으로 합류';
   }
-  const target=at(cursor);
   const allies=open?allyActions(selected,target):[];
   contextAllies.hidden=!allies.length;
   contextAllies.replaceChildren(...allies.map(([id,label])=>{
@@ -230,7 +236,7 @@ function renderContext(){
     button.addEventListener('click',event=>dispatchTileAction(cursor,event.isTrusted,id));
     return button;
   }));
-  contextMenu.hidden=quickAction.hidden&&contextProduction.hidden&&contextAbility.hidden&&contextAllies.hidden;
+  contextMenu.hidden=quickAction.hidden&&contextProduction.hidden&&contextAbility.hidden&&contextAttack.hidden&&contextAllies.hidden;
   positionContextMenu();
 }
 viewport.addEventListener('scroll',positionContextMenu,{passive:true});

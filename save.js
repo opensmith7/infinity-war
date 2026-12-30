@@ -73,6 +73,7 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
   const allowedTypes=new Set([...config.formation.map(([,type])=>type),...(config.topology?allRecruits:recruits).map(([type])=>type)]);
   if(id==='random')allowedTypes.add('genie');
   if(Object.values(config.signatureUnits??{}).includes('deity')){
+    allowedTypes.add('michael');
     allowedTypes.add('dragon');
     allowedTypes.add('colossus');
   }

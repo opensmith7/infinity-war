@@ -37,7 +37,7 @@ function unitSprite(type,side){
         paint.fill();
       }
     }else{
-      const fallback=['ceo','dragonKnight','wukong','wukongClone'].includes(type)?'infantry':type==='ceo-armored'?'sentinel':type;
+      const fallback=['ceo','dragonKnight','wukong','wukongClone','michael'].includes(type)?'infantry':type==='ceo-armored'?'sentinel':type;
       paintUnit(paint,fallback,side);
       ditherUnitShading(paint,size,fallback,side);
     }

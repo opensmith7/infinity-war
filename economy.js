@@ -18,6 +18,7 @@ const allRecruits=[...recruits,...theaterRecruits];
 const signatureCost=1000;
 const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 시 완전 회복'];
 const wukongRecruit=['wukong',45,'공중 · 여의봉 1~2칸 · 지상 분신 소환'];
+const michaelRecruit=['michael',45,'공중 · 인접 지상·공중 공격 · 대상 계급에 따라 기본 위력 1~18'];
 const teacherRecruit=['teacher',30,'인접 아군을 한 계급 승급'];
 const vampireRecruit=['vampire',30,'인접한 적의 현재 체력·병력 20% 흡혈 · 자신의 최대 체력 20% 회복 · 흡혈마다 공격력과 최대 체력 +1'];
 const emissaryRecruit=['emissary',24,'인접한 적의 현재 체력과 계급이 모두 낮으면 회유'];
@@ -448,7 +449,7 @@ function initEconomy(){
   autoRecruitType.addEventListener('change',updateAutoRecruit);
   autoRecruitSquad.addEventListener('change',updateAutoRecruit);
   document.querySelector('#signature-cost').textContent=signatureCost+' G';
-  for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,dragonKnightRecruit,wukongRecruit]){
+  for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,dragonKnightRecruit,wukongRecruit,michaelRecruit]){
     const button=document.createElement('button');
     button.type='button';
     button.hidden=!recruits.some(([key])=>key===type);

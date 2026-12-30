@@ -123,6 +123,8 @@ function previewTarget(tile){
     const advantage=matchupBonus(selected,target);
     if(advantage)targetPreview.textContent+=' · 상성 +'+advantage;
   }
+  const judgment=judgmentLabel(selected,target);
+  if(judgment)targetPreview.textContent+=' · '+judgment;
   targetPreview.hidden=false;
 }
 function statField(label,value){
