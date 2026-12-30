@@ -28,7 +28,7 @@ const signatureRecruits=[
   ['colossus',signatureCost,'강력한 인접 공격 · 지상·해상·공중 타격'],
   ['deity',signatureCost,'체력 100 · 소환 유닛 최대 '+deitySummonLimit+'기 · 소환 실패 시 체력 -10'],
   ['sentinel',signatureCost,'원거리 공격 · 점령 · 인접 아군 회복'],
-  ['zherkan',signatureCost,'궤도 개척 · 은폐 표적 탐지 · 아군 숲·고지 이동 비용 1'],
+  ['zherkan',signatureCost,'궤도 개척 · 인접 아군 생산비 50% 할인'],
   ['santa',signatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
 ];
 const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','sentinel','wukongClone']);
@@ -225,9 +225,17 @@ function clearAbandonedCaptures(){
   }
 }
 
+function hasProductionDiscount(tile){
+  const site=propertyStates.get(tile);
+  return !!site?.owner&&site.workshop&&units.some(unit=>
+    unit.type==='zherkan'&&unit.side===site.owner&&unit.hp>0&&distance(unit.tile,tile)===1);
+}
+
 function workshopOffers(tile){
   const site=propertyStates.get(tile);
-  return productionOffers(site,missions[mission.value]).filter(([type])=>hasUnitUnlock(site.owner,type));
+  const offers=productionOffers(site,missions[mission.value]).filter(([type])=>hasUnitUnlock(site.owner,type));
+  if(!offers.length||!hasProductionDiscount(tile))return offers;
+  return offers.map(([type,cost,role])=>[type,Math.ceil(cost/2),role]);
 }
 
 function productionOffers(site,config){
@@ -295,7 +303,7 @@ function recruit(side,tile,type){
   }
   const produced=deployRecruit(side,type,launchTile(tile,type,false,side!=='blue'||automaticTurn),offer[1]);
   tileServices.set(tile,round);
-  if(side==='blue')recentRecruit={type,round,cost:offer[1]};
+  if(side==='blue')recentRecruit={type,round};
   message=sideNames[side]+' '+types[type].name+' 생산 · '+offer[1]+' G. 다음 턴부터 행동합니다.';
   return produced;
 }
@@ -335,10 +343,10 @@ function updateAutoRecruit(){
 }
 
 function renderAutoRecruit(site,offers){
-  const options=['',...offers.map(([type])=>type)];
-  if(options.length!==autoRecruitType.length||options.some((type,i)=>type!==autoRecruitType.options[i]?.value)){
-    autoRecruitType.replaceChildren(new Option('사용 안 함',''),
-      ...offers.map(([type,cost])=>new Option(types[type].name+' · '+cost+' G',type)));
+  const options=[['','사용 안 함'],...offers.map(([type,cost])=>[type,types[type].name+' · '+cost+' G'])];
+  if(options.length!==autoRecruitType.length||options.some(([type,label],i)=>
+    type!==autoRecruitType.options[i].value||label!==autoRecruitType.options[i].text)){
+    autoRecruitType.replaceChildren(...options.map(([type,label])=>new Option(label,type)));
   }
   const order=site.autoRecruit;
   autoRecruitType.value=order?.type??'';
@@ -429,23 +437,28 @@ function renderEconomy(){
   if(!recruitMenu.hidden){
     const offers=workshopOffers(cursor);
     renderAutoRecruit(property,offers);
-    document.querySelector('#recruit-note').textContent=(!workshopReady('blue',cursor)&&recruitStatus('blue',cursor,Math.min(...offers.map(([,cost])=>cost))))
+    const note=(!workshopReady('blue',cursor)&&recruitStatus('blue',cursor,Math.min(...offers.map(([,cost])=>cost))))
       ||property.name+' · '+(property.domain==='sea'?'함정은 인접 해역에 진수합니다. ':'')+'새 유닛은 다음 턴부터 행동합니다.';
+    document.querySelector('#recruit-note').textContent=(hasProductionDiscount(cursor)?'제르칸 지원 · 생산비 50% 할인 · ':'')+note;
+    const prices=new Map(offers.map(([type,cost])=>[type,cost]));
     for(const button of recruitButtons.children){
-      button.hidden=!offers.some(([type])=>type===button.dataset.type);
-      const error=recruitStatus('blue',cursor,Number(button.dataset.cost),button.dataset.type);
+      const cost=prices.get(button.dataset.type);
+      button.hidden=cost===undefined;
+      if(button.hidden)continue;
+      const error=recruitStatus('blue',cursor,cost,button.dataset.type);
       button.disabled=!!error;
       const rank=productionRank('blue',button.dataset.type);
       const summary=rank>startingRank({type:button.dataset.type})
         ? button.dataset.role+' · 생산 계급 '+rankNames[rank]:button.dataset.role;
       button.querySelector('.offer-name small').textContent=summary;
-      button.setAttribute('aria-label',types[button.dataset.type].name+' · '+button.dataset.cost+' G · '+summary);
+      button.querySelector('.offer-price').lastChild.nodeValue=String(cost);
+      button.setAttribute('aria-label',types[button.dataset.type].name+' · '+cost+' G · '+summary);
       button.title=error||summary;
     }
   }
   const repeated=repeatWorkshop();
   repeatRecruit.hidden=!repeated||recruitMenu.hidden;
-  if(repeated)document.querySelector('#repeat-recruit-label').textContent=types[recentRecruit.type].name+' 추가 생산 · '+recentRecruit.cost+' G';
+  if(repeated)document.querySelector('#repeat-recruit-label').textContent=types[recentRecruit.type].name+' 추가 생산 · '+repeated.cost+' G';
   renderOpeningOrders();
 }
 
@@ -460,7 +473,6 @@ function initEconomy(){
     button.type='button';
     button.hidden=!recruits.some(([key])=>key===type);
     button.dataset.type=type;
-    button.dataset.cost=cost;
     button.dataset.role=role;
     button.className='offer-tile';
     button.setAttribute('aria-label',types[type].name+' · '+cost+' G · '+role);
@@ -480,7 +492,10 @@ function initEconomy(){
       if(produced){
         selected=produced;
         if(event.isTrusted)fieldSound('build');
-      }else message=recruitStatus('blue',cursor,cost,type);
+      }else{
+        const offer=workshopOffers(cursor).find(([key])=>key===type);
+        if(offer)message=recruitStatus('blue',cursor,offer[1],type);
+      }
       render();
     });
     recruitButtons.append(button);
@@ -490,14 +505,18 @@ function initEconomy(){
 function repeatWorkshop(){
   if(!recentRecruit||recentRecruit.round!==round)return null;
   const origin=cursor;
-  return ownedWorkshops('blue').filter(tile=>workshopOffers(tile).some(([key])=>key===recentRecruit.type)
-      &&!recruitStatus('blue',tile,recentRecruit.cost,recentRecruit.type))
-    .sort((a,b)=>distance(a,origin)-distance(b,origin))[0]??null;
+  const workshops=ownedWorkshops('blue').sort((a,b)=>distance(a,origin)-distance(b,origin));
+  for(const tile of workshops){
+    const offer=workshopOffers(tile).find(([type])=>type===recentRecruit.type);
+    if(offer&&!recruitStatus('blue',tile,offer[1],offer[0]))return {tile,cost:offer[1]};
+  }
+  return null;
 }
 
 repeatRecruit.addEventListener('click',event=>{
-  const tile=repeatWorkshop();
-  if(!tile)return;
+  const offer=repeatWorkshop();
+  if(!offer)return;
+  const {tile}=offer;
   const produced=recruit('blue',tile,recentRecruit.type);
   if(!produced)return;
   if(event.isTrusted)fieldSound('build');
@@ -622,8 +641,8 @@ function aiRecruit(side){
     const priority=captureCount<2||interestedInCapture?['infantry','antitank','scout']
       :favorArmor?['antitank','tank','infantry','scout']
       :['artillery','tank','scout','infantry'];
-    const offer=priority.map(type=>recruits.find(([key])=>key===type))
-      .map(([type,cost])=>[type,workshops.find(tile=>workshopOffers(tile).some(([key])=>key===type)&&!recruitStatus(side,tile,cost,type))])
+    const offer=priority.map(type=>[type,workshops.find(tile=>workshopOffers(tile)
+      .some(([key,cost])=>key===type&&!recruitStatus(side,tile,cost,type)))])
       .find(([,tile])=>tile);
     const available=offer??workshops.flatMap(tile=>workshopOffers(tile)
       .filter(([type,cost])=>!recruitStatus(side,tile,cost,type)).map(([type])=>[type,tile]))[0];
