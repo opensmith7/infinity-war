@@ -98,6 +98,11 @@ function previewTarget(tile){
     targetPreview.hidden=false;
     return;
   }
+  if(canTeleportTo(selected,tile)&&!canClaimTreasure(selected,tile)&&!canPickUpGear(selected,tile)){
+    targetPreview.textContent=landingTiles(selected).includes(tile)?'UFO · 탑승 유닛 하차':'UFO · 이 칸으로 순간이동';
+    targetPreview.hidden=false;
+    return;
+  }
   if(fieldGear.has(tile)&&!at(tile)){
     const item=equipment[fieldGear.get(tile)];
     targetPreview.textContent=item.name+' · '+equipmentEffect(item)+(canPickUpGear(selected,tile)?' · 클릭하여 줍기':'');
@@ -232,15 +237,16 @@ function renderConsole(ready,inspected){
     document.querySelector('#strength-value').textContent=inspected.hp+'/'+maxHealth(inspected);
     document.querySelector('#action-readout').hidden=inspected.side!=='blue';
     const track=document.querySelector('#action-track');
-    const tokens=[!inspected.moved,!inspected.fired&&(inspected.readyTurn??0)<=round];
+    const paralyzed=unitParalyzed(inspected);
+    const tokens=[!paralyzed&&!inspected.moved,!paralyzed&&!inspected.fired&&(inspected.readyTurn??0)<=round];
     tokens.forEach((available,index)=>track.children[index].classList.toggle('charged',available));
     const remaining=tokens.filter(Boolean).length;
     track.setAttribute('aria-valuenow',remaining);
     document.querySelector('#action-value').textContent=remaining+'/2';
     const type=types[inspected.type];
     const range=type.min?(type.min===type.max?type.min:type.min+'–'+type.max):'—';
-    unitStats.replaceChildren(statField('이동력',unitMove(inspected)),
-      ...(hasFlightGear(inspected)?[statField('병과','공중 · 천공의 날개')]:[]),statField('사거리',range),statField('태세',isNeutralLamp(inspected)?'중립 · 한 번 점령':isLamp(inspected)?'램프 휴면':inspected.side!=='blue'?'적군':ready.includes(inspected)?'행동 가능':'대기'),
+    unitStats.replaceChildren(statField('이동력',inspected.type==='ufo'?'무제한 순간이동':unitMove(inspected)),
+      ...(hasFlightGear(inspected)?[statField('병과','공중 · 천공의 날개')]:[]),statField('사거리',range),statField('태세',paralyzed?orbitalLockdownLabel:isNeutralLamp(inspected)?'중립 · 한 번 점령':isLamp(inspected)?'램프 휴면':inspected.side!=='blue'?'적군':ready.includes(inspected)?'행동 가능':'대기'),
       statField('계급',rankName(inspected)),
       ...(inspected.type==='zherkan'?[statField('궤도',orbitalWait(inspected.side)?orbitalWait(inspected.side)+'턴 후 재사용':'발사 준비')]:[]),
       ...(inspected.type==='deity'?[statField('소환',deitySummonCount(inspected.side)+'/'+deitySummonLimit+'기')]:[]),

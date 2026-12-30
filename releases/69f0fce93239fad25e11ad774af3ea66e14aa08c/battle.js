@@ -16,7 +16,7 @@ function setBattlePhase(stage){
 const battleMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const battleIllustrations=new Map();
-for(const type of ['dragon','colossus','deity','sentinel','santa','emissary','vampire','teacher','dragonKnight','wukong','wukongClone','michael','zherkan']){
+for(const type of ['dragon','colossus','deity','sentinel','santa','emissary','vampire','teacher','dragonKnight','wukong','wukongClone','michael','zherkan','ufo']){
   const image=new Image();
   image.src='media/battle-'+type+'.webp';
   battleIllustrations.set(type,image);
@@ -118,7 +118,7 @@ function battleFormation(unit,id,attacking){
   formation.parentElement.dataset.domain=layer;
   formation.classList.toggle('signature-formation',single);
   formation.dataset.modelSize=types[unit.type].signature?'signature'
-    :['emissary','vampire','genie','teacher','dragonKnight','wukong','michael'].includes(unit.type)?'faction':'standard';
+    :['emissary','vampire','genie','teacher','dragonKnight','wukong','michael','ufo'].includes(unit.type)?'faction':'standard';
   const models=Array.from({length:single?1:Math.min(10,unit.hp)},()=>{
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=unitArtSize;

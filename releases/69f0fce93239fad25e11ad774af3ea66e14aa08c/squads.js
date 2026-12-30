@@ -170,6 +170,7 @@ function squadAdvance(unit,sites,enemies,order){
 }
 
 function executeSquadOrder(unit,order){
+  if(unitParalyzed(unit))return;
   if(retreatFromFlood(unit))return;
   if(isLamp(unit)||(order.target&&!activeFactions().includes(order.target)))return null;
   const enemies=opponents('blue').filter(enemy=>!order.target||enemy.side===order.target);

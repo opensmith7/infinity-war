@@ -93,6 +93,7 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
     allowedTypes.add('emissary');
     allowedTypes.add('vampire');
   }
+  if(Object.values(config.signatureUnits??{}).includes('zherkan'))allowedTypes.add('ufo');
   if(original.includes('o')){allowedTypes.add('ceo');allowedTypes.add('sentinel');}
   const riverPositions=new Set(navigableRiverTiles(config.river).map(([x,y])=>y*config.field[0].length+x));
   const occupying=new Map(),summoned=new Set(),assigned=new Set();
@@ -102,17 +103,20 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
       ||submerged.has(unit.position)||occupying.has(unit.position)||!Number.isFinite(movementCost(unit,{key:snapshot.terrain[unit.position],navigableRiver:riverPositions.has(unit.position)})))return false;
     if(['moved','fired'].some(key=>unit[key]!==undefined&&typeof unit[key]!=='boolean'))return false;
     if(!validCeoCompany(unit,original))return false;
-    const origin=unit.signatureOrigin??unit.side;
-    if(unit.signatureOrigin!=null&&(!emissaryFaction||!sides.has(origin)
-      ||!types[unit.type].signature||unit.ceoCompany!=null))return false;
-    if(types[unit.type].signature&&unit.ceoCompany==null){
-      const homeType=config.signatureUnits?.[origin];
-      if(unit.type===homeType){
-        if(assigned.has(origin))return false;
-        assigned.add(origin);
-      }else{
-        if(homeType!=='deity'||!['dragon','colossus'].includes(unit.type)||summoned.has(origin))return false;
-        summoned.add(origin);
+    for(const member of [unit,unit.cargo].filter(Boolean)){
+      if(!allowedTypes.has(member.type))return false;
+      const origin=member.signatureOrigin??unit.side;
+      if(member.signatureOrigin!=null&&(!emissaryFaction||!sides.has(origin)
+        ||!types[member.type].signature||member.ceoCompany!=null))return false;
+      if(types[member.type].signature&&member.ceoCompany==null){
+        const homeType=config.signatureUnits?.[origin];
+        if(member.type===homeType){
+          if(assigned.has(origin))return false;
+          assigned.add(origin);
+        }else{
+          if(homeType!=='deity'||!['dragon','colossus'].includes(member.type)||summoned.has(origin))return false;
+          summoned.add(origin);
+        }
       }
     }
     occupying.set(unit.position,unit);

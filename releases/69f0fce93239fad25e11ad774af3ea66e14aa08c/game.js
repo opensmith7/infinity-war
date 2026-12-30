@@ -52,6 +52,7 @@ const types = {
   dragonKnight:{name:'드래곤나이트',mark:'룡',hp:5,move:4,min:1,max:1,attacks:{land:8}},
   wukong:{name:'손오공',mark:'오',domain:'air',hp:16,move:5,min:1,max:2,attacks:{land:7,fixed:5,rotor:5,surface:4}},
   wukongClone:{name:'손오공 분신',mark:'분',...infantryStats},
+  ufo:{name:'UFO',mark:'U',domain:'air',transport:'universal',hp:20,move:0,min:1,max:1,attacks:{land:2,fixed:2,rotor:2,surface:2}},
   michael:{name:'대천사 미카엘',mark:'미',domain:'air',hp:18,move:5,min:1,max:1,attacks:{land:1,fixed:1,rotor:1}},
   teacher:{name:'선생님',mark:'선',hp:10,move:3,attacks:{},firstCounterPower:3},
   vampire:{name:'뱀파이어',mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
@@ -70,11 +71,12 @@ const unitRoles = {
   genie:'중립 램프는 인접한 점령 유닛이 한 번에 획득합니다. 지니가 쓰러지면 다른 곳에 중립 램프로 나타납니다. 이동과 공격을 모두 마치면 램프가 되어 다음 자기 턴을 쉽니다. 램프 상태로 적 신 옆에서 자기 턴을 마치면 다른 곳에 중립 램프로 나타납니다. 인접한 적 점령 유닛이 같은 진영으로 세 번 시도하면 램프를 차지합니다. 선공 시 반격을 받지 않습니다.',
   deity:'인접 지상·공중 대상을 기본 피해 1로 공격합니다. 자기 턴 시작 시 발밑의 적 거점을 중립화합니다. 턴 종료 시 보병을 소환합니다. 진영당 소환 유닛이 '+deitySummonLimit+'기에 도달하면 소환을 건너뜁니다. 소환을 시도할 때 배치할 지상 칸이 없으면 체력 10을 잃습니다. 1% 확률로 보병 대신 대천사 미카엘을 소환합니다. 아군 미카엘이 이미 있으면 보병을 소환합니다.',
   sentinel:'세 칸까지 공격하고 거점을 점령합니다. 턴 종료 시 인접 아군을 2씩 회복합니다.',
-  zherkan:'공격 기회를 써서 4칸 안에 위성을 배치합니다. 2턴 동안 반경 2칸의 은폐 지상·공중 적을 탐지하고, 아군 지상 유닛의 숲·고지 이동 비용을 1로 줄입니다. 발사 후 4턴 뒤에 다시 쓸 수 있습니다. 인접 아군 생산기지의 비용이 50% 줄어듭니다(올림).',
+  zherkan:'공격 기회를 써서 4칸 안에 위성을 배치합니다. 2턴 동안 반경 2칸의 적 유닛이 이동·행동·반격을 할 수 없고, 적 거점은 수입·생산·시설 회복이 중단됩니다. 은폐 지상·공중 적을 탐지하고, 아군 지상 유닛의 숲·고지 이동 비용을 1로 줄입니다. 재사용 대기 4턴. 같은 칸과 인접 아군 생산기지의 비용이 50% 줄어듭니다(올림).',
   santa:'루돌프를 타고 비행하며 인접 육해공 대상을 기본 피해 1로 공격합니다. 인접 아군의 기본 공격력 +20%. 턴 종료 시 인접 아군을 최대 체력·병력의 10%만큼 회복합니다. 인접한 적이 없으면 장비가 없는 인접 아군 한 기에게 무작위 장비를 바로 장착해 줍니다.',
   dragonKnight:'인접 지상 유닛을 공격합니다. 한 번의 공격으로 받는 피해는 1이며, 선공이나 반격으로 적을 격파하면 체력을 전부 회복합니다.',
   wukong:'근두운으로 비행하며 여의봉으로 1~2칸의 지상·공중·수상 유닛을 공격합니다. 공격 기회를 써서 인접한 빈 지상 칸에 분신을 소환합니다. 진영당 분신은 최대 2기입니다.',
   wukongClone:'보병과 같은 능력으로 이동·공격·점령할 수 있습니다. 소환 다음 턴부터 행동합니다.',
+  ufo:'턴마다 비어 있고 침수되지 않은 지도 칸 어디든 순간이동합니다. 인접 아군 유닛 1기를 태우고, 탑승 유닛이 설 수 있는 인접 빈칸에 내립니다. 하차한 유닛은 다음 턴부터 행동합니다.',
   michael:'심판의 검으로 인접한 지상·공중 적을 공격합니다. 기본 위력은 대상의 계급에 따라 이병 1에서 5성 장군 18까지 계급당 1씩 증가합니다.',
   teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
   vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈량이 대상의 최대 체력·병력의 10% 이상이면 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
@@ -217,6 +219,7 @@ function visible(unit,side){
   const groundTarget=domain(unit)==='land';
   if(!submerged&&(groundTarget||domain(unit)==='air')&&orbitCovers(side,unit.tile))return true;
   return own(side).some(observer=>{
+    if(unitParalyzed(observer))return false;
     const detector=types[observer.type];
     const range=submerged?(detector.sonar??1):Math.max(detector.sensor??1,groundTarget?(detector.groundSensor??0):0);
     return distance(observer.tile,unit.tile)<=range;
@@ -269,7 +272,7 @@ function restGenie(unit){
 
 function canClaimLamp(unit,lamp){
   return !!unit&&isLamp(lamp)&&unit.side!==lamp.side&&phase===unit.side
-    &&!unit.fired&&capturers.has(unit.type)&&distance(unit.tile,lamp.tile)===1;
+    &&!unit.fired&&!unitParalyzed(unit)&&capturers.has(unit.type)&&distance(unit.tile,lamp.tile)===1;
 }
 
 function claimLamp(unit,lamp){
@@ -304,7 +307,7 @@ const canAbsorbType=type=>!types[type].signature&&type!=='genie'&&type!=='dragon
 const maxHealth=unit=>unit.capacity??((types[unit.type].hp??10)+(unit.drainGrowth??0));
 
 function canStartAbsorption(unit){
-  return !!unit&&unit.side===phase&&!unit.fired&&canAbsorbType(unit.type);
+  return !!unit&&unit.side===phase&&!unit.fired&&!unitParalyzed(unit)&&canAbsorbType(unit.type);
 }
 
 function canAbsorbDonor(unit,target){
@@ -337,7 +340,7 @@ function combineUnits(unit,target){
 }
 
 function canDisband(unit){
-  return unit?.side==='blue'&&phase==='blue'&&!turnRunning&&!autoProgress
+  return unit?.side==='blue'&&phase==='blue'&&!unitParalyzed(unit)&&!turnRunning&&!autoProgress
     &&!engagement.open&&!equipmentPanel.open&&units.includes(unit)&&!unit.cargo;
 }
 
@@ -359,7 +362,17 @@ function movementCost(unit,tile){
   if((tile.key==='f'||tile.key==='h')&&orbitCovers(unit.side,tile))return 1;
   return terrain[tile.key][2];
 }
+function canTeleportTo(unit,tile){
+  return unit?.type==='ufo'&&!unit.moved&&!unitParalyzed(unit)&&!!tile&&!tile.flooded&&!at(tile);
+}
+
 function reachable(unit,preview=false,parents=null){
+  if(unitParalyzed(unit))return new Map();
+  if(unit.type==='ufo'){
+    if(unit.moved)return new Map();
+    const occupied=new Set(units.map(other=>other.tile));
+    return new Map(tiles.filter(tile=>!tile.flooded&&!occupied.has(tile)).map(tile=>[tile,0]));
+  }
   const budget = new Map([[unit.tile,unitMove(unit)]]);
   const queue = [unit.tile];
   for (const tile of queue) {
@@ -400,6 +413,7 @@ function inRange(unit,target,from){
   return separation>=min&&separation<=max;
 }
 function weaponStatus(unit,target,from){
+  if(unitParalyzed(unit))return orbitalLockdownLabel+' · 공격·반격 불가';
   if(isLamp(unit))return '램프 상태에서는 공격할 수 없습니다.';
   if(!targetPower(unit,target))return '공격할 수 없는 대상입니다.';
   if((unit.readyTurn??0)>round)return '재장전 중입니다.';
@@ -425,7 +439,7 @@ function santaAttackBonus(unit,from){
   if(unit.type==='santa')return 0;
   const supported=from.neighbors.some(tile=>{
     const supporter=at(tile);
-    return supporter?.type==='santa'&&supporter.side===unit.side&&supporter.hp>0;
+    return supporter?.type==='santa'&&supporter.side===unit.side&&supporter.hp>0&&!unitParalyzed(supporter);
   });
   return supported ? .2 : 0;
 }
@@ -467,11 +481,12 @@ function finish(side,reason){
   if(territoryVictory())showCampaignOutcome(side==='blue',reason);
 }
 function move(unit,tile,{playMovementSound=false}={}){
+  if(unitParalyzed(unit)||(unit.type==='ufo'&&!canTeleportTo(unit,tile)))return false;
   if(playMovementSound){
     const motion=domain(unit);
     fieldSound(motion==='air'?'move-air':motion==='sea'?'move-sea':types[unit.type].vehicle?'move-track':'move');
   }
-  if(!motionPreference.matches&&(unit.side==='blue'||!fastPlay())){
+  if(unit.type!=='ufo'&&!motionPreference.matches&&(unit.side==='blue'||!fastPlay())){
     const parents=new Map();
     reachable(unit,false,parents);
     const path=[tile];
@@ -480,7 +495,7 @@ function move(unit,tile,{playMovementSound=false}={}){
   }
   unit.tile=tile;
   unit.moved=true;
-  message=types[unit.type].name+' 이동 완료.';
+  message=types[unit.type].name+(unit.type==='ufo'?' 순간이동 완료.':' 이동 완료.');
   if(restGenie(unit))message+=' · 램프 상태로 전환';
   checkCapture(unit);
   return claimTreasure(unit,tile);
@@ -490,7 +505,7 @@ function checkCapture(unit){
 }
 function exchange(attacker,defender,from=attacker.tile){
   const firstCounterPower=types[defender.type].firstCounterPower;
-  if(firstCounterPower){
+  if(firstCounterPower&&!unitParalyzed(defender)){
     const exposed={...attacker,tile:from};
     const firstCounterLoss=attacker.type==='genie'?0:Math.min(attacker.hp,
       Math.ceil(damage(defender,exposed,defender.tile,firstCounterPower)*defender.hp/maxHealth(defender)));
@@ -574,7 +589,7 @@ function attack(unit,target){
     +(enteredLamp?' · 램프 상태로 전환':'')
     +(promotions.length?' · '+promotions.join(' / '):'');
   if(units.some(other=>other.hp<=0)){
-    const fallenGenie=units.find(other=>other.type==='genie'&&other.hp<=0);
+    const fallenGenie=units.find(other=>other.hp<=0&&(other.type==='genie'||other.cargo?.type==='genie'));
     const fallen=units.filter(other=>other.hp<=0);
     units=units.filter(other=>other.hp>0);
     for(const other of fallen)dropLostEquipment(other);
@@ -599,7 +614,7 @@ function factionDefeated(side){
 }
 
 function finishSpecialTurn(side,roll=Math.random){
-  const forces=own(side);
+  const forces=own(side).filter(unit=>!unitParalyzed(unit));
   const notices=[];
   const santa=forces.find(unit=>unit.type==='santa');
   if(santa){
@@ -653,7 +668,7 @@ function finishSpecialTurn(side,roll=Math.random){
 }
 
 function eliminateFaction(side,victor,reason){
-  const lostGenie=own(side).find(unit=>unit.type==='genie');
+  const lostGenie=own(side).find(unit=>unit.type==='genie'||unit.cargo?.type==='genie');
   const eliminated=own(side);
   units=units.filter(unit=>unit.side!==side);
   for(const unit of eliminated)dropLostEquipment(unit);
@@ -709,22 +724,25 @@ function checkStalemate(){
   resolveChallenge(true);
 }
 function canCarry(transport,unit){
-  if(!Object.hasOwn(types,unit.type)||types[unit.type].signature)return false;
+  if(!Object.hasOwn(types,unit.type)||unit.cargo||isLamp(unit))return false;
   const mode=types[transport.type].transport;
+  if(mode==='universal')return true;
+  if(types[unit.type].signature)return false;
   if(hasFlightGear(unit))return false;
   if(mode==='air')return ['fighter','strike'].includes(unit.type)||targetClass(unit)==='rotor';
   if(mode==='ground')return domain(unit)==='land';
   return (mode==='beach'||mode==='land')&&isBasicInfantry(unit);
 }
 function canBoard(unit,transport){
-  return !!(unit&&transport&&!unit.moved&&unit.side===transport.side&&!transport.cargo
+  return !!(unit&&transport&&!unit.moved&&unit.side===transport.side&&!unitParalyzed(unit)&&!unitParalyzed(transport)&&!transport.cargo
     &&distance(unit.tile,transport.tile)===1&&canCarry(transport,unit));
 }
 function landingTiles(transport,from=transport.tile){
-  if(!transport.cargo||transport.fired)return [];
+  if(!transport.cargo||transport.fired||unitParalyzed(transport))return [];
   const mode=types[transport.type].transport;
   return from.neighbors.filter(tile=>{
     if(at(tile))return false;
+    if(mode==='universal')return Number.isFinite(movementCost(transport.cargo,tile));
     if(mode==='ground')return Number.isFinite(movementCost(transport.cargo,tile));
     return mode==='air'||tile.key==='s'||(mode==='land'&&Number.isFinite(terrain[tile.key][2]));
   });
@@ -741,12 +759,12 @@ function disembark(transport,tile){
   transport.cargo=null;
   transport.fired=true;
   const mode=types[transport.type].transport;
-  message=(mode==='air'?'항공기가 출격했습니다.':mode==='beach'?'보병이 상륙했습니다.':'보병이 하차했습니다.')
+  message=(mode==='universal'?unitDisplayName(passenger)+' 하차 완료.':mode==='air'?'항공기가 출격했습니다.':mode==='beach'?'보병이 상륙했습니다.':'보병이 하차했습니다.')
     +' 다음 턴부터 행동할 수 있습니다.';
   checkCapture(passenger);
 }
 function wukongCloneTile(unit){
-  if(unit?.type!=='wukong'||unit.fired||!sideCanAct(unit.side))return null;
+  if(unit?.type!=='wukong'||unit.fired||unitParalyzed(unit)||!sideCanAct(unit.side))return null;
   const tile=launchTile(unit.tile,'wukongClone',true,true);
   if(!tile||factionUnitCount(unit.side)>=factionProductionLimit)return null;
   if(factionUnitCount(unit.side,ally=>ally.type==='wukongClone')>=2)return null;
@@ -764,7 +782,7 @@ function summonWukongClone(unit){
 }
 
 function supportAction(unit,tile,from=unit?.tile){
-  if(!unit||unit.fired||distance(from,tile)!==1)return '';
+  if(!unit||unit.fired||unitParalyzed(unit)||distance(from,tile)!==1)return '';
   const target=at(tile);
   if(unit.type==='teacher'&&target?.side===unit.side
     &&!isLamp(target)&&unitRank(target)<rankNames.length-1)return '승급';
@@ -818,6 +836,7 @@ function support(unit,tile,operation){
     target.squad=null;
     target.moved=target.fired=true;
     if(target.cargo){
+      if(types[target.cargo.type].signature&&target.cargo.ceoCompany==null)target.cargo.signatureOrigin??=target.cargo.side;
       target.cargo.side=unit.side;
       target.cargo.squad=null;
     }
@@ -963,9 +982,9 @@ function action(tile,directInput=false,choice=null){
   } else if (occupant?.side==='blue') {
     fieldSound('command');
     selected=occupant;
-    message=selected.cargo?'인접한 ⇄ 칸에서 하차합니다.'
+    message=unitParalyzed(selected)?orbitalLockdownLabel+' · 이동·행동 불가':selected.cargo?'인접한 ⇄ 칸에서 하차합니다.'
       :captureStatus(selected)?'점령을 지시할 수 있습니다. 방어대를 남겨 다음 턴까지 버티세요.'
-      :isLamp(selected)?'지니의 램프 · T'+String(selected.lampUntil).padStart(2,'0')+'에 복귀':types[selected.type].name+' 선택';
+      :selected.type==='ufo'&&!selected.moved?'UFO · 지도에서 빈 칸을 선택해 순간이동':isLamp(selected)?'지니의 램프 · T'+String(selected.lampUntil).padStart(2,'0')+'에 복귀':types[selected.type].name+' 선택';
   } else if(occupant&&visible(occupant,'blue')){
     if(selected&&canAttack(selected,occupant))combat=attack(selected,occupant);
     else{
@@ -974,7 +993,7 @@ function action(tile,directInput=false,choice=null){
       fieldSound('command');
       message=unitFactionName(occupant)+' · '+unitDisplayName(occupant)+(reason?' · '+reason:' 정보');
     }
-  } else if (selected && !selected.moved && reachable(selected,true).has(tile)) {
+  } else if (selected && !selected.moved && (selected.type==='ufo'?canTeleportTo(selected,tile):reachable(selected,true).has(tile))) {
     if(occupant){
       occupant.revealedUntil=round;
       message='은폐한 '+types[occupant.type].name+'을 발견했습니다. 다른 칸을 선택하세요.';
@@ -1052,7 +1071,7 @@ function dispatchTileAction(tile,directInput,choice){
 function render(focus=false){
   renderLandscape();
   clearAbandonedCaptures();
-  const moves=selected&&!selected.moved?reachable(selected,true):new Map();
+  const moves=selected&&!selected.moved&&selected.type!=='ufo'?reachable(selected,true):new Map();
   const landings=selected?landingTiles(selected):[];
   const entries=[];
   const inspected=inspectedUnit();
@@ -1070,7 +1089,7 @@ function render(focus=false){
     const unit=occupant&&visible(occupant,'blue')?occupant:null;
     const operation=supportAction(selected,tile);
     const orbitalTarget=aimingOrbital()&&distance(selected.tile,tile)<=orbitalRange;
-    const moving=!aimingOrbital()&&moves.has(tile);
+    const moving=!aimingOrbital()&&(moves.has(tile)||tile===cursor&&canTeleportTo(selected,tile));
     const treasure=tile===treasureTile;
     const dropped=fieldGear.get(tile);
     const treasureClaim=canClaimTreasure(selected,tile)||canPickUpGear(selected,tile);
@@ -1095,7 +1114,7 @@ function render(focus=false){
       button.setAttribute('aria-label',[
         (tile.y+1)+'행 '+(tile.x+1)+'열',terrainName(tile),floodRisk(tile)&&'다음 침수 구역',propertyDescription(tile),readyWorkshop&&'생산 가능',
         unit&&(unitFactionName(unit)+' '+unitDisplayName(unit)+' · '+rankName(unit)+' · 체력 '+unit.hp),
-        actionable&&'행동 가능',unit?.gear&&('장착 장비 '+equipment[unit.gear].name),unit?.cargo&&(types[unit.cargo.type].name+' 수송 중'),transport&&(unit?'탑승 가능':selected?.type==='carrier'?'출격 가능':'하차 가능'),
+        unitParalyzed(unit)&&orbitalLockdownLabel,actionable&&'행동 가능',unit?.gear&&('장착 장비 '+equipment[unit.gear].name),unit?.cargo&&(types[unit.cargo.type].name+' 수송 중'),transport&&(unit?'탑승 가능':selected?.type==='carrier'?'출격 가능':'하차 가능'),
         operation&&(operation==='흡혈'?describeVampireDrain(selected,unit):operation+' 가능'),unit&&isLamp(unit)&&('램프 점령 '+lampClaimLabel(unit)),lampClaim&&'램프 점령 시도 가능',
         dropped&&(equipment[dropped].name+' · 턴 종료 시 소멸'),treasure&&(treasureClaim?'보물 상자 열기 가능':'보물 상자'),moving&&'이동 가능',orbitalTarget&&'위성 배치 가능',blocked,attacking&&judgmentLabel(selected,unit),attacking&&('공격 가능 · 주는 피해 '+forecast.defenderLoss+' · 받는 반격 '+forecast.attackerLoss)
       ].filter(Boolean).join(', '));
@@ -1107,7 +1126,7 @@ function render(focus=false){
   }
   document.querySelector('#turn').textContent='T'+String(round).padStart(2,'0')+' / '+(phase==='done'?'작전 종료':sideNames[phase]+' 차례');
   document.querySelector('#unit').textContent=selected
-    ?unitDisplayName(selected)+' · 체력 '+selected.hp+'/'+maxHealth(selected)+' · 이동 '+(selected.moved?'완료':unitMove(selected))+(types[selected.type].min?' · 공격 '+(selected.fired?'완료':(selected.readyTurn??0)>round?'재장전 중':'가능'):'')+(selected.cargo?' · '+types[selected.cargo.type].name+' 수송 중':'')
+    ?unitDisplayName(selected)+' · 체력 '+selected.hp+'/'+maxHealth(selected)+' · 이동 '+(selected.moved?'완료':selected.type==='ufo'?'순간이동':unitMove(selected))+(types[selected.type].min?' · 공격 '+(selected.fired?'완료':(selected.readyTurn??0)>round?'재장전 중':'가능'):'')+(selected.cargo?' · '+types[selected.cargo.type].name+' 수송 중':'')
     :inspected?unitFactionName(inspected)+' · '+unitDisplayName(inspected)+' · 체력 '+inspected.hp+'/'+maxHealth(inspected)
       :factions.map(side=>sideShort[side]+' '+factionUnitCount(side)+'기').join(' / ');
   const profile=document.querySelector('#attack-profile');
@@ -1164,7 +1183,8 @@ function blocksCapture(unit,tile=unit.tile){
 
 function aiTurnUnits(side){
   return own(side).sort((a,b)=>Number(blocksCapture(b))-Number(blocksCapture(a))
-    ||Number(orbitalReady(b))-Number(orbitalReady(a)));
+    ||Number(orbitalReady(b))-Number(orbitalReady(a))
+    ||Number(b.type==='ufo')-Number(a.type==='ufo'));
 }
 
 function seekAbsorption(unit,options,enemies){
@@ -1188,6 +1208,7 @@ function seekAbsorption(unit,options,enemies){
 }
 
 function enemyAction(unit,orders=null){
+  if(unitParalyzed(unit))return;
   if(retreatFromFlood(unit))return;
   if(isLamp(unit)||claimLamp(unit,unit.tile.neighbors.map(at).find(lamp=>canClaimLamp(unit,lamp))))return;
   if(['emissary','vampire'].includes(unit.type)){
@@ -1204,6 +1225,11 @@ function enemyAction(unit,orders=null){
   const enemies=opponents(unit.side);
   const base=nearestEnemyBase(unit.side,unit.tile);
   if(!base)return;
+  if(unit.type==='ufo'&&!unit.cargo&&!unit.moved){
+    const passenger=unit.tile.neighbors.map(at).find(ally=>ally&&capturers.has(ally.type)
+      &&!propertyStates.has(ally.tile)&&canBoard(ally,unit));
+    if(passenger)board(passenger,unit);
+  }
   const infantry=isBasicInfantry(unit);
   const available=unit.moved?[unit.tile]:[unit.tile,...reachable(unit).keys()];
   const safe=available.filter(tile=>!floodRisk(tile));
@@ -1293,7 +1319,7 @@ function repelLampAtTurnEnd(side){
   const lamp=own(side).find(isLamp);
   if(!lamp||!lamp.tile.neighbors.some(tile=>{
     const unit=at(tile);
-    return unit?.type==='deity'&&unit.side!==side;
+    return unit?.type==='deity'&&unit.side!==side&&!unitParalyzed(unit);
   }))return '';
   if(!placeNeutralLamp(lamp.tile))return '';
   units=units.filter(unit=>unit!==lamp);
@@ -1304,7 +1330,7 @@ function repelLampAtTurnEnd(side){
 function startFactionTurn(side){
   phase=side;
   for(const unit of own(side)){
-    if(isLamp(unit)&&round>=unit.lampUntil)releaseLamp(unit);
+    if(isLamp(unit)&&round>=unit.lampUntil&&!unitParalyzed(unit))releaseLamp(unit);
   }
   const neutralized=neutralizeDeitySite(side);
   if(phase==='done')return message;

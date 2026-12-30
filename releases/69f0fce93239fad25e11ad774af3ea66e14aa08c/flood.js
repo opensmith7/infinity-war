@@ -81,7 +81,7 @@ function advanceFlood(){
   for(const site of propertyStates.values()){
     if(site.capturer&&!units.includes(site.capturer)){site.capturer=null;site.progress=0;}
   }
-  if([...lost,...routed].some(unit=>unit.type==='genie'))placeNeutralLamp();
+  if([...lost,...routed].some(unit=>unit.type==='genie'||unit.cargo?.type==='genie'))placeNeutralLamp();
   const notice='침수 발생 · 거점 '+sites+'곳 · 유닛 '+losses+'기 파괴';
   fieldSound('flood');
   if(!survivors.length){

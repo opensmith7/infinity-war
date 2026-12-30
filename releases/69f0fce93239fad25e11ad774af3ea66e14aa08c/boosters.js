@@ -8,7 +8,7 @@ const boosterTiers=[
 ];
 const boosterWeight=boosterTiers.reduce((sum,tier)=>sum+tier.weight,0);
 const factionUniqueRecruits={
-  dragon:[dragonKnightRecruit],deity:[michaelRecruit],colossus:[wukongRecruit],sentinel:[teacherRecruit],santa:[emissaryRecruit,vampireRecruit]
+  dragon:[dragonKnightRecruit],deity:[michaelRecruit],colossus:[wukongRecruit],sentinel:[teacherRecruit],santa:[emissaryRecruit,vampireRecruit],zherkan:[ufoRecruit]
 };
 const boosterPanel=document.querySelector('#boosters');
 const boosterButton=document.querySelector('#boosters-open');
@@ -83,15 +83,22 @@ function takeBooster(side,random){
   if(remainingBoosters(side)<=0||pendingBoosterBonus(side))return null;
   const drawn=boosterDraws[side];
   const signature=missions.random.signatureUnits[side];
+  if(!drawn.length&&signatureRecruits.some(([type])=>type===signature)){
+    drawn.push(signature);
+    return {type:signature,tier:2,duplicate:false,rank:productionRank(side,signature),promoted:false};
+  }
   const pools=boosterPools(signature);
   // A saved campaign always yields the same next card for this faction.
   const roll=random??seededRandom(campaignSeed^Math.imul(factions.indexOf(side)+1,0x6c8e9cf5)
     ^Math.imul(drawn.length+1,0x9e3779b9));
-  let ticket=roll(boosterWeight);
-  const rolledTier=boosterTiers.findIndex(tier=>(ticket-=tier.weight)<0);
-  // A faction without a unique card uses the regular pool for those rolls.
-  const tier=pools[rolledTier].length?rolledTier:0;
-  const preferDuplicate=roll(100)<20;
+  let tier=1, preferDuplicate=false;
+  if(drawn.length!==1||!pools[tier].length){
+    let ticket=roll(boosterWeight);
+    const rolledTier=boosterTiers.findIndex(candidate=>(ticket-=candidate.weight)<0);
+    // A faction without a unique card uses the regular pool for those rolls.
+    tier=pools[rolledTier].length?rolledTier:0;
+    preferDuplicate=roll(100)<20;
+  }
   const preferred=pools[tier].filter(type=>hasUnitUnlock(side,type)===preferDuplicate);
   const eligible=preferred.length?preferred:pools[tier];
   const type=eligible[roll(eligible.length)];
@@ -140,9 +147,9 @@ function boosterBonusDestination(side,type){
   if(factionUnitCount(side)>=factionProductionLimit)return {error:'유닛 한도에 도달했습니다. 아군 유닛 수를 줄여 주세요.'};
   if(signatureInService(side,type))return {error:'같은 특수 유닛이 이미 전장에 있습니다.'};
   const headquarters=bases.get(side);
-  const ownedHome=propertyStates.get(headquarters)?.owner===side;
+  const ownedHome=propertyStates.get(headquarters)?.owner===side&&!orbitalLockdown(side,headquarters);
   const sea=baseDomain({type})==='sea';
-  const workshops=ownedWorkshops(side).filter(tile=>!sea||propertyStates.get(tile).domain==='sea')
+  const workshops=ownedWorkshops(side).filter(tile=>!orbitalLockdown(side,tile)&&(!sea||propertyStates.get(tile).domain==='sea'))
     .sort((a,b)=>distance(a,headquarters)-distance(b,headquarters));
   const canLaunchAtHome=ownedHome&&(!sea||headquarters.neighbors.some(tile=>Number.isFinite(movementCost({type},tile))));
   const site=canLaunchAtHome?headquarters:workshops[0];

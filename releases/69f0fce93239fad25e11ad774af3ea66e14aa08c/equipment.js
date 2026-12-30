@@ -65,7 +65,7 @@ function rollEquipment(random=Math.random){
   }
 }
 function canOpenTreasure(unit){
-  return !!unit&&unit.side===phase&&!isLamp(unit)&&!unit.fired
+  return !!unit&&unit.side===phase&&!isLamp(unit)&&!unit.fired&&!unitParalyzed(unit)
     &&(capturers.has(unit.type)||types[unit.type].signature===true);
 }
 function canClaimTreasure(unit,tile){
@@ -108,7 +108,7 @@ function spendEquipmentAction(unit){
 }
 
 function canPickUpGear(unit,tile){
-  return !!unit&&unit.side===phase&&!isLamp(unit)&&!unit.fired&&fieldGear.has(tile)
+  return !!unit&&unit.side===phase&&!isLamp(unit)&&!unit.fired&&!unitParalyzed(unit)&&fieldGear.has(tile)
     &&distance(unit.tile,tile)<=1&&(!at(tile)||at(tile)===unit);
 }
 
@@ -123,7 +123,7 @@ function pickUpGear(unit,tile){
 }
 
 function canGiveGear(from,to){
-  return !!to&&from.side===to.side&&from.side===phase&&!from.fired&&!isLamp(from)&&!isLamp(to)
+  return !!to&&from.side===to.side&&from.side===phase&&!from.fired&&!unitParalyzed(from)&&!isLamp(from)&&!isLamp(to)
     &&distance(from.tile,to.tile)===1&&!!from.gear&&!gearChangeBlock(from,null)&&!gearChangeBlock(to,from.gear);
 }
 

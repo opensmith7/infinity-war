@@ -33,13 +33,25 @@ function orbitCovers(side,tile){
   return !!deployment&&round<deployment.launched+orbitalDuration&&deployment.area.has(tile);
 }
 
+const orbitalLockdownLabel='궤도 마비';
+
+function orbitalLockdown(side,tile){
+  if(!side||!tile)return false;
+  for(const launcher of orbitalDeployments.keys()){
+    if(launcher!==side&&orbitCovers(launcher,tile))return true;
+  }
+  return false;
+}
+
+const unitParalyzed=unit=>orbitalLockdown(unit?.side,unit?.tile);
+
 function orbitalWait(side){
   const launched=orbitalDeployments.get(side)?.launched;
   return launched===undefined?0:Math.max(0,launched+orbitalCooldown-round);
 }
 
 function orbitalReady(unit){
-  return unit?.type==='zherkan'&&unit.hp>0&&!unit.fired&&sideCanAct(unit.side)&&!orbitalWait(unit.side);
+  return unit?.type==='zherkan'&&unit.hp>0&&!unit.fired&&!unitParalyzed(unit)&&sideCanAct(unit.side)&&!orbitalWait(unit.side);
 }
 
 function aimingOrbital(){
@@ -51,7 +63,7 @@ function launchOrbital(unit,tile){
   setOrbitalDeployment(unit.side,tile,round);
   orbitalDeployments.get(unit.side).flash=performance.now();
   unit.fired=true;
-  message=sideNames[unit.side]+' · 궤도 개척 전개 · '+(tile.y+1)+'행 '+(tile.x+1)+'열 · 2턴';
+  message=sideNames[unit.side]+' · 궤도 개척 전개 · 범위 내 적 마비 · '+(tile.y+1)+'행 '+(tile.x+1)+'열 · 2턴';
   return true;
 }
 
@@ -60,16 +72,18 @@ function aiLaunchOrbital(unit){
   const ground=own(unit.side).filter(ally=>domain(ally)==='land'&&distance(unit.tile,ally.tile)<=orbitalRange+orbitalRadius);
   const objectives=[...propertyStates].filter(([tile,site])=>site.owner!==unit.side
     &&!floodRisk(tile)&&distance(unit.tile,tile)<=orbitalRange+orbitalRadius);
+  const enemies=opponents(unit.side).filter(enemy=>enemy.side&&!unitParalyzed(enemy));
   let best=null, bestScore=0;
   for(const tile of orbitalTiles(unit.tile,orbitalRange)){
     if(floodRisk(tile))continue;
     const nearby=ground.filter(ally=>distance(tile,ally.tile)<=orbitalRadius);
-    if(!nearby.length)continue;
     const terrainBenefit=[...orbitalTiles(tile,orbitalRadius)].filter(point=>!point.flooded
       &&(point.key==='f'||point.key==='h')&&nearby.some(ally=>distance(ally.tile,point)<=1)).length;
-    if(!terrainBenefit)continue;
-    const objectivesReached=objectives.filter(([point])=>distance(tile,point)<=orbitalRadius).length;
-    const score=terrainBenefit*2+objectivesReached+nearby.length;
+    const sites=objectives.filter(([point])=>distance(tile,point)<=orbitalRadius);
+    const lockdown=sites.reduce((total,[point,site])=>total+(site.owner&&!orbitalLockdown(site.owner,point)
+      ?site.income+(site.workshop?5:2):0),0);
+    const enemyCount=enemies.filter(enemy=>distance(tile,enemy.tile)<=orbitalRadius).length;
+    const score=terrainBenefit*2+sites.length+lockdown+enemyCount*5;
     if(score>bestScore){best=tile;bestScore=score;}
   }
   return launchOrbital(unit,best);
@@ -138,6 +152,6 @@ function drawOrbitalLabels(ctx,left,top,right,bottom){
     if(!orbitCovers(side,deployment.tile))continue;
     const [x,y]=fieldPoint(deployment.tile);
     if(x+cellWidth<left||x>right||y+cellHeight<top||y>bottom)continue;
-    tileBadge(ctx,'위성 '+(deployment.launched+orbitalDuration-round),x+28,y+20,11,'#24312f','#ffdf9b');
+    tileBadge(ctx,'위성 · 마비 '+(deployment.launched+orbitalDuration-round),x+28,y+20,11,'#24312f','#ffdf9b');
   }
 }

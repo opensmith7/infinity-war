@@ -214,7 +214,7 @@ function renderContext(){
   if(!contextAbility.hidden)paintGlyph(contextAbility.firstElementChild.querySelector('canvas'),canOrbit?'locate':'health');
   if(canOrbit){
     contextAbilityLabel.textContent='궤도 개척';
-    contextAbility.title='공격 기회를 사용해 4칸 안에 위성 배치';
+    contextAbility.title='4칸 안에 위성 배치 · 반경 2칸 적 유닛·시설 2턴 마비';
   }
   if(canSummon){
     contextAbilityLabel.textContent='분신 소환';

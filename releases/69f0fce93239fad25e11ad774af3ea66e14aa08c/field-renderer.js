@@ -247,7 +247,7 @@ function drawOrdersAndStatus(ctx,entry,view,[pieceX,pieceY],pose){
   }
   if(entry.unit){
     const {unit,done,property}=entry;
-    const mark=isLamp(unit)?'등':hasFlightGear(unit)?'▲':done?'✓':types[unit.type].mark??types[unit.type].name[0];
+    const mark=unitParalyzed(unit)?'멈춤':isLamp(unit)?'등':hasFlightGear(unit)?'▲':done?'✓':types[unit.type].mark??types[unit.type].name[0];
     const badgeX=pieceX+28, badgeY=pieceY+(property?44:55);
     const width=tileBadge(ctx,mark+' '+unit.hp,badgeX,badgeY,unit.gear?labelSize*.83:labelSize,
       (unitAllegianceColors[unit.side]??'#eee3b0')+'80','#14232a',rankInsignia(unitRank(unit)),unit.gear);
@@ -260,8 +260,9 @@ function drawOrdersAndStatus(ctx,entry,view,[pieceX,pieceY],pose){
   if(entry.property){
     const site=entry.property;
     const color=sideInk[site.owner]??'#c2cec8';
-    const text=site.progress?'⚑ '+site.progress+'/2':(site.marker??(!site.owner?'○':entry.readyWorkshop?'⚑+':'⚑'));
-    tileBadge(ctx,text,x+28,y+60,labelSize,site.progress?'#624429':'#152c3cea',color);
+    const locked=orbitalLockdown(site.owner,entry.tile);
+    const text=locked?'마비':site.progress?'⚑ '+site.progress+'/2':(site.marker??(!site.owner?'○':entry.readyWorkshop?'⚑+':'⚑'));
+    tileBadge(ctx,text,x+28,y+60,labelSize,locked?'#713b21':site.progress?'#624429':'#152c3cea',color);
   }
 }
 

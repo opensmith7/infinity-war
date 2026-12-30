@@ -19,6 +19,7 @@ const signatureCost=1000;
 const deitySummonLimit=7;
 const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 시 완전 회복'];
 const wukongRecruit=['wukong',45,'공중 · 여의봉 1~2칸 · 지상 분신 소환'];
+const ufoRecruit=['ufo',45,'공중 수송 · 거리 제한 없는 순간이동 · 아군 1기 탑승'];
 const michaelRecruit=['michael',45,'공중 · 인접 지상·공중 공격 · 대상 계급에 따라 기본 위력 1~18'];
 const teacherRecruit=['teacher',30,'인접 아군을 한 계급 승급'];
 const vampireRecruit=['vampire',30,'인접한 적의 현재 체력·병력 20% 흡혈 · 자신의 최대 체력 20% 회복 · 흡혈량이 대상 최대치의 10% 이상이면 공격력·최대 체력 +1'];
@@ -28,7 +29,7 @@ const signatureRecruits=[
   ['colossus',signatureCost,'강력한 인접 공격 · 지상·해상·공중 타격'],
   ['deity',signatureCost,'체력 100 · 소환 유닛 최대 '+deitySummonLimit+'기 · 소환 실패 시 체력 -10'],
   ['sentinel',signatureCost,'원거리 공격 · 점령 · 인접 아군 회복'],
-  ['zherkan',signatureCost,'궤도 개척 · 인접 아군 생산비 50% 할인'],
+  ['zherkan',signatureCost,'궤도 개척 · 적 마비 · 같은 칸·인접 아군 생산비 50% 할인'],
   ['santa',signatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
 ];
 const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','sentinel','wukongClone']);
@@ -92,7 +93,7 @@ function resetEconomy(config){
 
 function income(side){
   let total=0;
-  for(const property of propertyStates.values())if(property.owner===side)total+=property.income;
+  for(const [tile,property] of propertyStates)if(property.owner===side&&!orbitalLockdown(side,tile))total+=property.income;
   return total;
 }
 
@@ -109,7 +110,7 @@ function sideCanAct(side){
 }
 
 function captureStatus(unit){
-  if(!unit||!sideCanAct(unit.side)||!capturers.has(unit.type)||unit.fired)return false;
+  if(!unit||!sideCanAct(unit.side)||!capturers.has(unit.type)||unit.fired||unitParalyzed(unit))return false;
   const property=propertyStates.get(unit.tile);
   return !!property&&property.owner!==unit.side;
 }
@@ -187,7 +188,7 @@ function secureProperty(property,side){
 }
 
 function neutralizeDeitySite(side){
-  const deity=own(side).find(unit=>unit.type==='deity');
+  const deity=own(side).find(unit=>unit.type==='deity'&&!unitParalyzed(unit));
   const property=propertyStates.get(deity?.tile);
   const formerOwner=property?.owner;
   if(!formerOwner||formerOwner===side)return '';
@@ -206,14 +207,15 @@ function neutralizeDeitySite(side){
 
 function completeClaims(side){
   clearAbandonedCaptures();
-  const claims=[...propertyStates.values()].filter(property=>property.capturer?.side===side);
+  const claims=[...propertyStates.values()].filter(property=>property.capturer?.side===side&&!unitParalyzed(property.capturer));
   if(!claims.length)return '';
   const effects=[];
+  const previousIncome=income(side);
   for(const property of claims){
     effects.push(secureProperty(property,side));
     if(phase==='done')return message;
   }
-  return sideNames[side]+' 거점 '+claims.length+'곳 확보 · 수입 +'+claims.reduce((total,site)=>total+site.income,0)+' G'+effects.join('');
+  return sideNames[side]+' 거점 '+claims.length+'곳 확보 · 수입 +'+(income(side)-previousIncome)+' G'+effects.join('');
 }
 
 function clearAbandonedCaptures(){
@@ -228,7 +230,7 @@ function clearAbandonedCaptures(){
 function hasProductionDiscount(tile){
   const site=propertyStates.get(tile);
   return !!site?.owner&&site.workshop&&units.some(unit=>
-    unit.type==='zherkan'&&unit.side===site.owner&&unit.hp>0&&distance(unit.tile,tile)===1);
+    unit.type==='zherkan'&&unit.side===site.owner&&unit.hp>0&&!unitParalyzed(unit)&&distance(unit.tile,tile)<=1);
 }
 
 function workshopOffers(tile){
@@ -256,7 +258,8 @@ function launchTile(tile,type,adjacentOnly=false,avoidFlood=false){
 }
 
 function signatureInService(side,type){
-  return types[type].signature&&units.some(unit=>(unit.signatureOrigin??unit.side)===side&&unit.type===type&&unit.ceoCompany==null);
+  return types[type].signature&&units.some(unit=>[unit,unit.cargo].some(member=>
+    member?.type===type&&(member.signatureOrigin??member.side)===side&&member.ceoCompany==null));
 }
 
 const factionProductionLimit=30;
@@ -277,6 +280,7 @@ function deitySummonCount(side){
 function recruitStatus(side,tile,cost,type=workshopOffers(tile)[0]?.[0]){
   const property=propertyStates.get(tile);
   if(!sideCanAct(side)||property?.owner!==side||!property.workshop)return '아군 생산 거점을 선택하세요.';
+  if(orbitalLockdown(side,tile))return orbitalLockdownLabel+' · 생산 불가';
   if(factionUnitCount(side)>=factionProductionLimit)return '진영 생산 한도 '+factionProductionLimit+'기에 도달했습니다.';
   if((side!=='blue'||automaticTurn)&&floodRisk(tile))return '다음 침수 구역입니다.';
   if(!type)return '이 거점에서 생산할 수 있는 유닛이 없습니다.';
@@ -313,7 +317,7 @@ function runAutoRecruit(){
   const slots=factionProductionLimit-factionUnitCount('blue');
   for(const [tile,site] of propertyStates){
     if(count>=slots)break;
-    if(site.owner!=='blue'||!site.autoRecruit||serviceUsed(tile)||floodRisk(tile))continue;
+    if(site.owner!=='blue'||!site.autoRecruit||serviceUsed(tile)||floodRisk(tile)||orbitalLockdown('blue',tile))continue;
     const {type,squad}=site.autoRecruit;
     const offer=workshopOffers(tile).find(([key])=>key===type);
     if(!offer)continue;
@@ -332,7 +336,7 @@ function runAutoRecruit(){
 
 function updateAutoRecruit(){
   const site=propertyStates.get(cursor);
-  if(!sideCanAct('blue')||site?.owner!=='blue'||!site.workshop)return;
+  if(!sideCanAct('blue')||site?.owner!=='blue'||!site.workshop||orbitalLockdown('blue',cursor))return;
   const type=autoRecruitType.value;
   if(workshopOffers(cursor).some(([key])=>key===type)){
     const squad=Number(autoRecruitSquad.value)||null;
@@ -351,7 +355,7 @@ function renderAutoRecruit(site,offers){
   const order=site.autoRecruit;
   autoRecruitType.value=order?.type??'';
   autoRecruitSquad.value=order?.squad??0;
-  autoRecruitType.disabled=!sideCanAct('blue');
+  autoRecruitType.disabled=!sideCanAct('blue')||orbitalLockdown('blue',cursor);
   autoRecruitSquad.disabled=!order||autoRecruitType.disabled;
   autoRecruitStatus.textContent=order&&factionUnitCount('blue')>=factionProductionLimit
     ?factionProductionLimit+'기 한도에 도달했습니다. 보유 수가 줄어들면 자동 생산을 재개합니다.'
@@ -362,12 +366,15 @@ function renderAutoRecruit(site,offers){
 function repairOffer(unit,from=unit?.tile){
   const amount=unit?Math.min(3,maxHealth(unit)-unit.hp):0;
   if(!unit||!sideCanAct(unit.side))return {amount,error:'아군 유닛의 행동 차례가 아닙니다.'};
+  if(unitParalyzed(unit))return {amount,error:orbitalLockdownLabel+' · 회복 불가'};
   const naval=domain(unit)==='sea';
   const sites=naval?from.neighbors.filter(tile=>tile.key==='d'&&propertyStates.get(tile)?.owner===unit.side)
     :propertyStates.get(from)?.owner===unit.side?[from]:[];
   if(!sites.length)return {amount,error:naval?'아군 항구에 인접한 해상 유닛을 선택하세요.':'아군 거점에 있는 유닛을 선택하세요.'};
   if(!amount)return {amount,error:'이미 최대 체력입니다.'};
-  const site=sites.find(tile=>!serviceUsed(tile));
+  const activeSites=sites.filter(tile=>!orbitalLockdown(unit.side,tile));
+  if(!activeSites.length)return {amount,error:orbitalLockdownLabel+' · 시설 회복 불가'};
+  const site=activeSites.find(tile=>!serviceUsed(tile));
   if(unit.fired||!site)return {amount,error:'이번 턴의 행동이나 거점 사용을 이미 마쳤습니다.'};
   if(treasury[unit.side]<amount)return {amount,error:'잔액이 부족합니다.'};
   return {amount,site,error:''};
@@ -389,7 +396,9 @@ function repairAtProperty(unit){
 function propertyDescription(tile){
   const property=propertyStates.get(tile);
   if(!property)return '';
-  return [sideNames[property.owner]??'중립',property.name,property.owner?'보유 중':'미점령','턴당 '+property.income+' G',
+  const lockdown=orbitalLockdown(property.owner,tile);
+  return [sideNames[property.owner]??'중립',property.name,property.owner?'보유 중':'미점령',
+    lockdown?orbitalLockdownLabel+' · 수입·시설 정지':'턴당 '+property.income+' G',
     property.captureReplacement?'점령 유닛은 CEO로 교체 · CEO가 다른 상장 회사 점령 시 광휘 장갑병으로 강화'
       :property.captureLossRate?'점령 완료 시 현재 병력·체력 '+Math.round(property.captureLossRate*100)+'% 손실 (최소 1 생존)':'',
     property.autoRecruit?'자동 생산 · '+types[property.autoRecruit.type].name:'',
@@ -468,7 +477,7 @@ function initEconomy(){
   autoRecruitType.addEventListener('change',updateAutoRecruit);
   autoRecruitSquad.addEventListener('change',updateAutoRecruit);
   document.querySelector('#signature-cost').textContent=signatureCost+' G';
-  for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,dragonKnightRecruit,wukongRecruit,michaelRecruit]){
+  for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,dragonKnightRecruit,wukongRecruit,michaelRecruit,ufoRecruit]){
     const button=document.createElement('button');
     button.type='button';
     button.hidden=!recruits.some(([key])=>key===type);
