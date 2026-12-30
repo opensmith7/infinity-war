@@ -60,7 +60,7 @@ function readyUnits(){
   const enemies=opponents('blue');
   return own('blue').filter(unit=>
     (!unit.moved&&reachable(unit).size>0)||enemies.some(enemy=>canAttack(unit,enemy))
-    ||canClaimTreasure(unit,treasureTile)||[unit.tile,...unit.tile.neighbors].some(tile=>canPickUpGear(unit,tile))||captureStatus(unit)||!repairOffer(unit).error||landingTiles(unit).length>0
+    ||canClaimTreasure(unit,treasureTile)||[unit.tile,...unit.tile.neighbors].some(tile=>canPickUpGear(unit,tile))||captureStatus(unit)||wukongCloneTile(unit)||!repairOffer(unit).error||landingTiles(unit).length>0
     ||unit.tile.neighbors.some(tile=>supportAction(unit,tile)||canBoard(unit,at(tile))||canClaimLamp(unit,at(tile))));
 }
 

@@ -17,6 +17,7 @@ const theaterRecruits=[
 const allRecruits=[...recruits,...theaterRecruits];
 const signatureCost=1000;
 const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 시 완전 회복'];
+const wukongRecruit=['wukong',45,'공중 · 여의봉 1~2칸 · 지상 분신 소환'];
 const teacherRecruit=['teacher',30,'인접 아군을 한 계급 승급'];
 const vampireRecruit=['vampire',30,'인접한 적의 현재 체력·병력 20% 흡혈 · 자신의 최대 체력 20% 회복 · 흡혈마다 공격력과 최대 체력 +1'];
 const emissaryRecruit=['emissary',24,'인접한 적의 현재 체력과 계급이 모두 낮으면 회유'];
@@ -27,7 +28,7 @@ const signatureRecruits=[
   ['sentinel',signatureCost,'원거리 공격 · 점령 · 인접 아군 회복'],
   ['santa',signatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
 ];
-const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','sentinel']);
+const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','sentinel','wukongClone']);
 const properties = {
   B:{name:'벡터 본부',owner:'blue',income:3,workshop:true, headquarters:true},
   R:{name:'베일 본부',owner:'red',income:3,workshop:true, headquarters:true},
@@ -248,11 +249,11 @@ function signatureInService(side,type){
 }
 
 const factionProductionLimit=30;
-function factionUnitCount(side){
+function factionUnitCount(side,type=null){
   let count=0;
   for(const unit of units){
     for(let member=unit;member;member=member.cargo){
-      if(member.side===side)count++;
+      if(member.side===side&&(!type||member.type===type))count++;
     }
   }
   return count;
@@ -447,7 +448,7 @@ function initEconomy(){
   autoRecruitType.addEventListener('change',updateAutoRecruit);
   autoRecruitSquad.addEventListener('change',updateAutoRecruit);
   document.querySelector('#signature-cost').textContent=signatureCost+' G';
-  for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,dragonKnightRecruit]){
+  for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,dragonKnightRecruit,wukongRecruit]){
     const button=document.createElement('button');
     button.type='button';
     button.hidden=!recruits.some(([key])=>key===type);

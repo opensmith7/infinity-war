@@ -7,7 +7,7 @@ const boosterTiers=[
   {label:'특수',weight:5,style:'signature',foil:5,revealDuration:1120}
 ];
 const factionUniqueRecruits={
-  dragon:[dragonKnightRecruit],sentinel:[teacherRecruit],santa:[emissaryRecruit,vampireRecruit]
+  dragon:[dragonKnightRecruit],colossus:[wukongRecruit],sentinel:[teacherRecruit],santa:[emissaryRecruit,vampireRecruit]
 };
 const boosterPanel=document.querySelector('#boosters');
 const boosterButton=document.querySelector('#boosters-open');

@@ -76,6 +76,10 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
     allowedTypes.add('dragon');
     allowedTypes.add('colossus');
   }
+  if(Object.values(config.signatureUnits??{}).includes('colossus')){
+    allowedTypes.add('wukong');
+    allowedTypes.add('wukongClone');
+  }
   if(Object.values(config.signatureUnits??{}).includes('dragon'))allowedTypes.add('dragonKnight');
   if(Object.values(config.signatureUnits??{}).includes('sentinel'))allowedTypes.add('teacher');
   const emissaryFaction=Object.values(config.signatureUnits??{}).includes('santa');

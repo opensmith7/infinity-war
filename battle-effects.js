@@ -5,6 +5,7 @@ const volleyContext=volleyCanvas.getContext('2d');
 let volleyFrame=0;
 
 function specialVolley(shooter,target){
+  if(shooter.type==='wukong'||shooter.type==='wukongClone')return 'staff';
   if(shooter.type==='dragon')return 'flame';
   if(shooter.type==='colossus')return domain(target)==='air'?'debris':'quake';
   if(shooter.type==='sentinel')return 'twin';
@@ -83,7 +84,25 @@ function drawVolley(ctx,effect,x,y,dx,dy,progress,still){
     ctx.fillRect(Math.round(px),Math.round(py),size,size);
   };
   const endFade=still?.85:Math.min(1,(1-progress)*4);
-  if(effect==='tracer'){
+  if(effect==='staff'){
+    const reach=Math.min(1,progress*2.4);
+    ctx.save();
+    ctx.globalAlpha=endFade;
+    ctx.lineCap='round';
+    ctx.strokeStyle='#846138';
+    ctx.lineWidth=8;
+    ctx.beginPath();
+    ctx.moveTo(x,y);
+    ctx.lineTo(x+dx*reach,y+dy*reach);
+    ctx.stroke();
+    ctx.strokeStyle='#ffdb86';
+    ctx.lineWidth=4;
+    ctx.beginPath();
+    ctx.moveTo(x+dx*Math.max(0,reach-.18),y+dy*Math.max(0,reach-.18));
+    ctx.lineTo(x+dx*reach,y+dy*reach);
+    ctx.stroke();
+    ctx.restore();
+  }else if(effect==='tracer'){
     for(let i=0;i<3;i++){
       const head=Math.max(0,Math.min(1,progress*1.7-i*.12));
       const tail=Math.max(0,head-.14);

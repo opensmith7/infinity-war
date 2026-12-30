@@ -14,7 +14,7 @@ const contextProduction=document.querySelector('#context-production');
 const contextAttack=document.querySelector('#context-attack');
 const contextAbility=document.querySelector('#context-ability');
 contextAttack.addEventListener('click',event=>dispatchTileAction(cursor,event.isTrusted,'attack'));
-contextAbility.addEventListener('click',event=>dispatchTileAction(cursor,event.isTrusted,'ability'));
+contextAbility.addEventListener('click',event=>dispatchTileAction(cursor,event.isTrusted,contextAbility.dataset.choice));
 const contextAbilityLabel=document.querySelector('#context-ability-label');
 const missionTitles={
   valley:['01','잿빛 협곡'],coast:['02','백파 해협'],ridge:['03','철교 고지'],
@@ -124,7 +124,9 @@ function positionContextMenu(){
   if(offscreen)return;
   for(const button of [contextProduction,quickAction,contextAttack,contextAbility]){
     if(button.hidden)continue;
-    const corner=button===contextAbility||button.dataset.action==='repair'?3:0;
+    const corner=button===contextAbility&&button.dataset.choice==='summonClone'
+      ?quickAction.hidden?3:5
+      :button===contextAbility||button.dataset.action==='repair'?3:0;
     const [cornerX,cornerY]=tileCorners[corner];
     const [anchorX,anchorY]=worldToScreen(worldX+cornerX,worldY+cornerY,view);
     const width=button.offsetWidth, height=button.offsetHeight;
@@ -155,7 +157,8 @@ function positionContextMenu(){
     });
     return;
   }
-  const [upper,lower]=contextAttack.hidden?[contextProduction,quickAction]:[contextAttack,contextAbility];
+  const [upper,lower]=contextAttack.hidden
+    ?[contextProduction,quickAction.hidden?contextAbility:quickAction]:[contextAttack,contextAbility];
   if(!upper.hidden&&!lower.hidden){
     const upperBottom=upper.offsetTop+upper.offsetHeight;
     if(lower.offsetTop<upperBottom+4){
@@ -187,7 +190,15 @@ function renderContext(){
   contextProduction.hidden=!open||site?.owner!=='blue'||!site.workshop;
   const operation=open&&!autoProgress&&!turnRunning?supportAction(selected,cursor):'';
   const choosing=isOptionalCombatAbility(operation);
-  contextAttack.hidden=contextAbility.hidden=!choosing;
+  const canSummon=open&&!autoProgress&&!turnRunning&&!engagement.open&&!equipmentPanel.open
+    &&selected?.tile===cursor&&wukongCloneTile(selected);
+  contextAttack.hidden=!choosing;
+  contextAbility.hidden=!choosing&&!canSummon;
+  contextAbility.dataset.choice=choosing?'ability':'summonClone';
+  if(canSummon){
+    contextAbilityLabel.textContent='분신 소환';
+    contextAbility.title='공격 기회를 사용해 인접 지상 칸에 분신을 소환합니다. 진영당 최대 2기.';
+  }
   if(choosing){
     contextProduction.hidden=true;
     const target=at(cursor);
@@ -219,7 +230,7 @@ function renderContext(){
     button.addEventListener('click',event=>dispatchTileAction(cursor,event.isTrusted,id));
     return button;
   }));
-  contextMenu.hidden=quickAction.hidden&&contextProduction.hidden&&!choosing&&contextAllies.hidden;
+  contextMenu.hidden=quickAction.hidden&&contextProduction.hidden&&contextAbility.hidden&&contextAllies.hidden;
   positionContextMenu();
 }
 viewport.addEventListener('scroll',positionContextMenu,{passive:true});

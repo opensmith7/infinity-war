@@ -49,6 +49,8 @@ const types = {
   santa:{name:'산타클로스',mark:'산',signature:true,hp:50,domain:'air',move:5,min:1,max:1,sonar:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
   emissary:{name:'요정 사절',mark:'요',domain:'air',hp:12,move:4,min:1,max:1,attacks:{land:2}},
   dragonKnight:{name:'드래곤나이트',mark:'룡',hp:5,move:4,min:1,max:1,attacks:{land:8}},
+  wukong:{name:'손오공',mark:'오',domain:'air',hp:16,move:5,min:1,max:2,attacks:{land:7,fixed:5,rotor:5,surface:4}},
+  wukongClone:{name:'손오공 분신',mark:'분',...infantryStats},
   teacher:{name:'선생님',mark:'선',hp:10,move:3,attacks:{},firstCounterPower:3},
   vampire:{name:'뱀파이어',mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
   genie:{name:'램프의 지니',mark:'지',hp:15,domain:'air',move:9,min:1,max:2,sonar:2,attacks:{land:11,fixed:11,rotor:11,surface:11,submerged:11}},
@@ -68,6 +70,8 @@ const unitRoles = {
   sentinel:'세 칸까지 공격하고 거점을 점령합니다. 턴 종료 시 인접 아군을 2씩 회복합니다.',
   santa:'루돌프를 타고 비행하며 인접 육해공 대상을 기본 피해 1로 공격합니다. 인접 아군의 기본 공격력 +20%. 턴 종료 시 인접 아군을 최대 체력·병력의 10%만큼 회복합니다. 인접한 적이 없으면 장비가 없는 인접 아군 한 기에게 무작위 장비를 바로 장착해 줍니다.',
   dragonKnight:'인접 지상 유닛을 공격합니다. 한 번의 공격으로 받는 피해는 1이며, 선공이나 반격으로 적을 격파하면 체력을 전부 회복합니다.',
+  wukong:'근두운으로 비행하며 여의봉으로 1~2칸의 지상·공중·수상 유닛을 공격합니다. 공격 기회를 써서 인접한 빈 지상 칸에 분신을 소환합니다. 진영당 분신은 최대 2기입니다.',
+  wukongClone:'보병과 같은 능력으로 이동·공격·점령할 수 있습니다. 소환 다음 턴부터 행동합니다.',
   teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
   vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈에 성공할 때마다 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
   emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
@@ -282,7 +286,7 @@ function claimLamp(unit,lamp){
   return true;
 }
 
-const isBasicInfantry=unit=>unit.type==='infantry'||unit.type==='ceo';
+const isBasicInfantry=unit=>unit.type==='infantry'||unit.type==='ceo'||unit.type==='wukongClone';
 const baseDomain=unit=>types[unit.type].domain??'land';
 const domain=unit=>hasFlightGear(unit)?'air':baseDomain(unit);
 const rankNames=['이병','일병','상병','병장','하사','중사','상사','소위','중위','대위',
@@ -291,7 +295,7 @@ const startingRank=unit=>types[unit.type].signature?13:0;
 const unitRank=unit=>Math.max(unit.rank??0,startingRank(unit));
 const earnedRanks=unit=>unitRank(unit)-startingRank(unit);
 const rankName=unit=>rankNames[unitRank(unit)];
-const canAbsorbType=type=>!types[type].signature&&type!=='genie'&&type!=='dragonKnight';
+const canAbsorbType=type=>!types[type].signature&&type!=='genie'&&type!=='dragonKnight'&&type!=='wukongClone';
 const maxHealth=unit=>unit.capacity??((types[unit.type].hp??10)+(unit.drainGrowth??0));
 
 function canStartAbsorption(unit){
@@ -733,6 +737,24 @@ function disembark(transport,tile){
     +' 다음 턴부터 행동할 수 있습니다.';
   checkCapture(passenger);
 }
+function wukongCloneTile(unit){
+  if(unit?.type!=='wukong'||unit.fired||!sideCanAct(unit.side))return null;
+  const tile=launchTile(unit.tile,'wukongClone',true,true);
+  if(!tile||factionUnitCount(unit.side)>=factionProductionLimit)return null;
+  if(factionUnitCount(unit.side,'wukongClone')>=2)return null;
+  return tile;
+}
+
+function summonWukongClone(unit){
+  const tile=wukongCloneTile(unit);
+  if(!tile)return false;
+  units.push({type:'wukongClone',side:unit.side,tile,hp:maxHealth({type:'wukongClone'}),
+    rank:startingRank({type:'wukongClone'}),moved:true,fired:true,cargo:null,squad:unit.squad??null});
+  unit.fired=true;
+  message='손오공 분신 소환 · 다음 턴부터 행동할 수 있습니다.';
+  return true;
+}
+
 function supportAction(unit,tile,from=unit?.tile){
   if(!unit||unit.fired||distance(from,tile)!==1)return '';
   const target=at(tile);
@@ -818,6 +840,13 @@ const isOptionalCombatAbility=operation=>operation==='흡혈'||operation==='회�
 
 function action(tile,directInput=false,choice=null){
   if(phase!=='blue'||engagement.open||equipmentPanel.open||turnRunning||autoProgress)return;
+  if(choice==='summonClone'){
+    if(selected?.tile===tile&&summonWukongClone(selected)){
+      if(directInput)fieldSound('command');
+      render(true);
+    }
+    return;
+  }
   let combat;
   const occupant=at(tile);
   const inspected=inspectedUnit();
@@ -1206,6 +1235,7 @@ function enemyAction(unit,orders=null){
     const contest=theater&&propertyStates.get(target.tile)?.owner!==unit.side&&propertyStates.has(target.tile);
     if(gain>0||(theater&&gain>=(contest?-2:0)))return attack(unit,target);
   }
+  summonWukongClone(unit);
 }
 function repelLampAtTurnEnd(side){
   const lamp=own(side).find(isLamp);

@@ -135,7 +135,14 @@ function report(t,length,cutoff,body,level){
   tone(t,length,body,body*.39,level*.68,'triangle');
 }
 
+function staffSwing(t){
+  burst(t,.11,980,.17);
+  report(t+.065,.08,780,135,.24);
+}
+
 const unitVolleys={
+  wukong:staffSwing,
+  wukongClone:staffSwing,
   infantry:t=>{for(let i=0;i<3;i++)report(t+i*.029,.036,3800,225,.24);},
   ceo:t=>{report(t,.055,3200,290,.24);report(t+.072,.04,2400,220,.22);},
   tank:t=>{report(t,.19,1750,108,.44);burst(t+.055,.12,610,.16);},
