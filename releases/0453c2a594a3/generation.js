@@ -27,20 +27,20 @@ function validCampaignSetup(slots){
     &&new Set(picks).size===picks.length;
 }
 
-function generateCampaign(seed,slots=defaultCampaignSetup){
+function generateCampaign(seed,slots=defaultCampaignSetup,alienFaction=true){
   if(!validCampaignSetup(slots))throw Error('Invalid campaign setup');
   for(let attempt=0;attempt<12;attempt++){
-    const candidate=buildCampaign((seed+Math.imul(attempt,0x9e3779b9))>>>0,slots);
+    const candidate=buildCampaign((seed+Math.imul(attempt,0x9e3779b9))>>>0,slots,alienFaction);
     if(candidate)return candidate;
   }
   throw Error('Could not generate an accessible campaign');
 }
 
-function buildCampaign(seed,slots){
+function buildCampaign(seed,slots,alienFaction){
   const size=100, interior=campaignInteriorSize, margin=(size-interior)/2;
   const random=seededRandom(seed);
   const assignmentRandom=seededRandom(seed^0xa8d31b73);
-  const pool=signatureRecruits.map(([type])=>type).filter(type=>!slots.includes(type));
+  const pool=signatureRecruits.map(([type])=>type).filter(type=>!slots.includes(type)&&(alienFaction||type!=='zherkan'));
   const signatureUnits=Object.fromEntries(Object.keys(headquarters).slice(0,slots.length)
     .map((side,i)=>[side,slots[i]==='random'?pool.splice(assignmentRandom(pool.length),1)[0]:slots[i]]));
   const lakeRandom=seededRandom(seed^0x54ca89b3);

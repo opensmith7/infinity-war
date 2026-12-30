@@ -91,6 +91,13 @@ function clearTargetPreview(){
   targetPreview.hidden=true;
 }
 function previewTarget(tile){
+  if(aimingOrbital()){
+    targetPreview.textContent=distance(selected.tile,tile)<=orbitalRange
+      ?'궤도 개척 · 선택하면 이 칸 중심으로 반경 2칸에 위성을 전개합니다.'
+      :'궤도 개척 · 제르칸으로부터 4칸 안을 선택하세요.';
+    targetPreview.hidden=false;
+    return;
+  }
   if(fieldGear.has(tile)&&!at(tile)){
     const item=equipment[fieldGear.get(tile)];
     targetPreview.textContent=item.name+' · '+equipmentEffect(item)+(canPickUpGear(selected,tile)?' · 클릭하여 줍기':'');
@@ -134,7 +141,7 @@ function statField(label,value){
   const answer=document.createElement('dd');
   term.textContent=label;
   answer.textContent=value;
-  const icons={'이동력':'move','사거리':'target','태세':'bolt','소환':'crest','병과':'move','계급':'star','고지 공격':'target','고지 방어':'shield','방어':'shield','이동 비용':'move','턴 수입':'coin'};
+  const icons={'이동력':'move','사거리':'target','태세':'bolt','소환':'crest','궤도':'locate','병과':'move','계급':'star','고지 공격':'target','고지 방어':'shield','방어':'shield','이동 비용':'move','턴 수입':'coin'};
   row.append(makeGlyph(icons[label]),term,answer);
   return row;
 }
@@ -235,6 +242,7 @@ function renderConsole(ready,inspected){
     unitStats.replaceChildren(statField('이동력',unitMove(inspected)),
       ...(hasFlightGear(inspected)?[statField('병과','공중 · 천공의 날개')]:[]),statField('사거리',range),statField('태세',isNeutralLamp(inspected)?'중립 · 한 번 점령':isLamp(inspected)?'램프 휴면':inspected.side!=='blue'?'적군':ready.includes(inspected)?'행동 가능':'대기'),
       statField('계급',rankName(inspected)),
+      ...(inspected.type==='zherkan'?[statField('궤도',orbitalWait(inspected.side)?orbitalWait(inspected.side)+'턴 후 재사용':'발사 준비')]:[]),
       ...(inspected.type==='deity'?[statField('소환',deitySummonCount(inspected.side)+'/'+deitySummonLimit+'기')]:[]),
       ...(elevationBonus(inspected,inspected.tile)?[statField('고지 공격','+1'),statField('고지 방어','+'+terrainDefense(inspected.tile))]:[]));
   }else{

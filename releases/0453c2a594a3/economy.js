@@ -28,6 +28,7 @@ const signatureRecruits=[
   ['colossus',signatureCost,'강력한 인접 공격 · 지상·해상·공중 타격'],
   ['deity',signatureCost,'체력 100 · 소환 유닛 최대 '+deitySummonLimit+'기 · 소환 실패 시 체력 -10'],
   ['sentinel',signatureCost,'원거리 공격 · 점령 · 인접 아군 회복'],
+  ['zherkan',signatureCost,'궤도 개척 · 은폐 표적 탐지 · 아군 숲·고지 이동 비용 1'],
   ['santa',signatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
 ];
 const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','sentinel','wukongClone']);
@@ -45,7 +46,7 @@ const properties = {
 };
 const legacySideNames={blue:'벡터 연합',red:'베일 협약',gold:'노바 연맹',jade:'오닉스 평의회'};
 const legacySideShort={blue:'벡터',red:'베일',gold:'노바',jade:'오닉스'};
-const signatureFactionNames={dragon:'용',deity:'신',sentinel:'인간',colossus:'거수',santa:'요정'};
+const signatureFactionNames={dragon:'용',deity:'신',sentinel:'인간',colossus:'거수',santa:'요정',zherkan:'외계'};
 let sideNames=legacySideNames,sideShort=legacySideShort;
 
 function setFactionNames(assignments){

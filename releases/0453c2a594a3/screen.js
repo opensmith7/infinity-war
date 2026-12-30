@@ -105,6 +105,7 @@ inspectToggle.addEventListener('click',()=>{
 function dismissSelection(){
   inspecting=false;
   selected=null;
+  orbitalAim=null;
   render(true);
 }
 document.querySelector('#dismiss-selection').addEventListener('click',dismissSelection);
@@ -125,7 +126,7 @@ function positionContextMenu(){
   if(offscreen)return;
   for(const button of [contextProduction,quickAction,contextAttack,contextAbility]){
     if(button.hidden)continue;
-    const corner=button===contextAbility&&button.dataset.choice==='summonClone'
+    const corner=button===contextAbility&&['summonClone','toggleOrbital'].includes(button.dataset.choice)
       ?quickAction.hidden?3:5
       :button===contextAbility||button.dataset.action==='repair'?3:0;
     const [cornerX,cornerY]=tileCorners[corner];
@@ -173,6 +174,15 @@ function positionContextMenu(){
 function renderContext(){
   unitInspector.hidden=phase!=='blue'||(!selected&&!inspecting);
   const open=phase==='blue'&&(!!selected||inspecting);
+  if(aimingOrbital()){
+    contextProduction.hidden=quickAction.hidden=contextAttack.hidden=contextAllies.hidden=true;
+    contextMenu.hidden=contextAbility.hidden=false;
+    contextAbility.dataset.choice='toggleOrbital';
+    contextAbilityLabel.textContent='발사 취소';
+    contextAbility.title='위성 배치 취소';
+    positionContextMenu();
+    return;
+  }
   const canCapture=open&&selected?.tile===cursor&&captureStatus(selected);
   const repair=selected?.tile===cursor?repairOffer(selected):null;
   const canRepair=open&&repair&&!repair.error;
@@ -193,12 +203,19 @@ function renderContext(){
   const choosing=isOptionalCombatAbility(operation);
   const canSummon=open&&!autoProgress&&!turnRunning&&!engagement.open&&!equipmentPanel.open
     &&selected?.tile===cursor&&wukongCloneTile(selected);
+  const canOrbit=open&&!turnRunning&&!autoProgress&&!equipmentPanel.open
+    &&selected?.tile===cursor&&orbitalReady(selected);
   const target=at(cursor);
   const judging=open&&!autoProgress&&!turnRunning&&selected?.type==='michael'
     &&target&&canAttack(selected,target);
   contextAttack.hidden=!choosing&&!judging;
-  contextAbility.hidden=!choosing&&!canSummon;
-  contextAbility.dataset.choice=choosing?'ability':'summonClone';
+  contextAbility.hidden=!choosing&&!canSummon&&!canOrbit;
+  contextAbility.dataset.choice=choosing?'ability':canOrbit?'toggleOrbital':'summonClone';
+  if(!contextAbility.hidden)paintGlyph(contextAbility.firstElementChild.querySelector('canvas'),canOrbit?'locate':'health');
+  if(canOrbit){
+    contextAbilityLabel.textContent='궤도 개척';
+    contextAbility.title='공격 기회를 사용해 4칸 안에 위성 배치';
+  }
   if(canSummon){
     contextAbilityLabel.textContent='분신 소환';
     contextAbility.title='공격 기회를 사용해 인접 지상 칸에 분신을 소환합니다. 진영당 최대 2기.';
@@ -242,5 +259,8 @@ viewport.addEventListener('scroll',positionContextMenu,{passive:true});
 new ResizeObserver(positionContextMenu).observe(viewport);
 document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&!document.querySelector('dialog[open]')
-    &&(selected||inspecting))dismissSelection();
+    &&(selected||inspecting)){
+    if(aimingOrbital())dispatchTileAction(cursor,event.isTrusted,'toggleOrbital');
+    else dismissSelection();
+  }
 });

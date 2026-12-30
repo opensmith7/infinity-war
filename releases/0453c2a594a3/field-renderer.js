@@ -296,6 +296,7 @@ function paintField(time){
   drawVisibleTerrain(ctx,left,top,right,bottom,view.scaleX);
   if(influenceOwners.size)drawInfluence(ctx,left,top,right,bottom);
   drawFloodZone(ctx,left,top,right,bottom);
+  drawOrbitalView(ctx,left,top,right,bottom,time);
   if(hoverTile&&largeField()&&!scene.some(entry=>entry.tile===hoverTile))drawTileOrders(ctx,{tile:hoverTile});
   const drawing=[];
   const animateIdle=!motionPreference.matches&&!document.hidden&&!document.querySelector('dialog[open]');
@@ -313,6 +314,7 @@ function paintField(time){
     if(entry.unit)drawPiece(ctx,entry,x,y,pose,drawSummon(ctx,entry,x,y,time),gearPhase);
   }
   for(const [entry,position,pose] of drawing)drawOrdersAndStatus(ctx,entry,view,position,pose);
+  drawOrbitalLabels(ctx,left,top,right,bottom);
   ctx.restore();
   for(const [unit,animation] of trajectories){
     if(motionPreference.matches||time>=animation.start+animation.duration)trajectories.delete(unit);

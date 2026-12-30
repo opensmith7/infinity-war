@@ -173,7 +173,11 @@ function executeSquadOrder(unit,order){
   if(retreatFromFlood(unit))return;
   if(isLamp(unit)||(order.target&&!activeFactions().includes(order.target)))return null;
   const enemies=opponents('blue').filter(enemy=>!order.target||enemy.side===order.target);
-  if(order.mode==='hold')return squadFire(unit,enemies);
+  if(order.mode==='hold'){
+    const combat=squadFire(unit,enemies);
+    if(!combat)aiLaunchOrbital(unit);
+    return combat;
+  }
   const sites=order.mode==='conquer'?squadSites(unit,order):[];
   if(sites.includes(unit.tile)&&capture(unit))return null;
   // Preserve a capturer's action for a claim it can reach this turn.
@@ -181,5 +185,7 @@ function executeSquadOrder(unit,order){
   if(phase==='done'||unit.hp<=0)return combat;
   if(squadAdvance(unit,sites,enemies,order))return combat;
   if(phase==='done'||(sites.includes(unit.tile)&&capture(unit)))return combat;
-  return combat??squadFire(unit,enemies);
+  const exchangeResult=combat??squadFire(unit,enemies);
+  if(!exchangeResult)aiLaunchOrbital(unit);
+  return exchangeResult;
 }

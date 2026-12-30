@@ -141,6 +141,7 @@ function staffSwing(t){
 }
 
 const unitVolleys={
+  zherkan:t=>{tone(t,.19,490,195,.20,'triangle');burst(t+.045,.13,1420,.17);},
   michael:t=>{burst(t,.12,1360,.21);tone(t+.035,.15,330,172,.14,'triangle');},
   wukong:staffSwing,
   wukongClone:staffSwing,

@@ -10,14 +10,14 @@ const savedCampaignsPanel=document.querySelector('#campaign-saves');
 const loadCampaignButton=document.querySelector('#load-campaign');
 const campaignControls=document.querySelector('#campaign-controls');
 const saveCampaignButton=document.querySelector('#campaign-save');
-let campaignSeed=null, campaignSlots=defaultCampaignSetup;
+let campaignSeed=null, campaignSlots=defaultCampaignSetup, campaignAlienFaction=true;
 let journalSource,journal;
 const campaignConfigs=new Map();
 
-function campaignConfig(seed,slots=defaultCampaignSetup){
-  const key=seed+':'+slots.join(',');
+function campaignConfig(seed,slots=defaultCampaignSetup,alienFaction=true){
+  const key=seed+':'+alienFaction+':'+slots.join(',');
   if(!campaignConfigs.has(key)){
-    campaignConfigs.set(key,generateCampaign(seed,slots));
+    campaignConfigs.set(key,generateCampaign(seed,slots,alienFaction));
     if(campaignConfigs.size>4)campaignConfigs.delete(campaignConfigs.keys().next().value);
   }
   return campaignConfigs.get(key);
@@ -31,9 +31,12 @@ function validateCampaign(record){
   if(!record||record.generator!==mapGeneratorVersion||!Number.isInteger(record.seed)||record.seed<0
     ||record.seed>0xffffffff||!record.snapshot)return false;
   const slots=record.slots===undefined?defaultCampaignSetup:record.slots;
-  if(!validCampaignSetup(slots))return false;
-  const config=campaignConfig(record.seed,slots);
   const {snapshot}=record;
+  const alienFaction=snapshot.alienFaction===true;
+  if(!validCampaignSetup(slots)||(!alienFaction&&slots.includes('zherkan'))
+    ||(snapshot.alienFaction!==undefined&&!alienFaction))return false;
+  const config=campaignConfig(record.seed,slots,alienFaction);
+  if(!validSavedOrbitals(snapshot.orbitals,config,snapshot.round))return false;
   const draws=savedBoosterDraws(snapshot);
   if(draws!==undefined&&!validBoosterDraws(draws,config,snapshot.round))return false;
   if(snapshot.boosterBonuses!==undefined&&!validBoosterBonuses(snapshot.boosterBonuses,draws))return false;
@@ -90,7 +93,10 @@ function campaignOptions(){
 }
 
 function createCampaignRecord(){
+  const orbitals=savedOrbitals();
   const snapshot={
+    ...(campaignAlienFaction?{alienFaction:true}:{}),
+    ...(orbitals.length?{orbitals}:{}),
     ...(boosterDraws?{boosterDraws:structuredClone(boosterDraws),boosterBonuses:structuredClone(boosterBonuses)}:{}),
     version:saveVersion,mission:'random',round,squadOrders,
     treasure:treasureTile?index(treasureTile.x,treasureTile.y):null,relics:[...foundRelics],
@@ -132,7 +138,8 @@ function writeCampaign(manual=false){
 }
 
 function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!savedBoosterDraws(snapshot)}={}){
-  missions.random=campaignConfig(seed,slots);
+  campaignAlienFaction=!snapshot||snapshot.alienFaction===true;
+  missions.random=campaignConfig(seed,slots,campaignAlienFaction);
   campaignSeed=seed;
   campaignSlots=[...slots];
   campaignLobby.close();
@@ -149,6 +156,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
     boosterBonuses=snapshot.boosterBonuses?structuredClone(snapshot.boosterBonuses):defaultBoosterBonuses(boosterDraws);
   }
   round=snapshot.round;
+  for(const {side,position,launched} of snapshot.orbitals??[])setOrbitalDeployment(side,tiles[position],launched);
   treasureTile=tiles[snapshot.treasure];
   foundRelics=new Set(snapshot.relics);
   fieldGear=new Map(snapshot.droppedGear.map(({position,id})=>[tiles[position],id]));
@@ -213,7 +221,7 @@ function showSavedGames(launchedFromTitle){
     const name=document.createElement('span'), detail=document.createElement('small');
     name.textContent=option.label==='latest'?'최근 작전':'보관된 이전 작전';
     const slots=option.record.slots??defaultCampaignSetup;
-    const team=campaignConfig(option.record.seed,slots).signatureUnits.blue;
+    const team=campaignConfig(option.record.seed,slots,option.record.snapshot.alienFaction===true).signatureUnits.blue;
     detail.textContent=signatureFactionNames[team]+' · '+slots.length+'파전 · T'+option.record.snapshot.round+' · '+seedText(option.record.seed);
     button.append(makeGlyph(option.label==='latest'?'order':'file'),name,detail);
     button.addEventListener('click',()=>{

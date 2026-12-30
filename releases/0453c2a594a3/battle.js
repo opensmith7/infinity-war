@@ -16,7 +16,7 @@ function setBattlePhase(stage){
 const battleMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const battleIllustrations=new Map();
-for(const type of ['dragon','colossus','deity','sentinel','santa','emissary','vampire','teacher','dragonKnight','wukong','wukongClone','michael']){
+for(const type of ['dragon','colossus','deity','sentinel','santa','emissary','vampire','teacher','dragonKnight','wukong','wukongClone','michael','zherkan']){
   const image=new Image();
   image.src='media/battle-'+type+'.webp';
   battleIllustrations.set(type,image);

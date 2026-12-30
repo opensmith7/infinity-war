@@ -6,6 +6,7 @@ const boosterTiers=[
   {label:'고유',weight:20,style:'unique',foil:2,revealDuration:720},
   {label:'특수',weight:5,style:'signature',foil:5,revealDuration:1120}
 ];
+const boosterWeight=boosterTiers.reduce((sum,tier)=>sum+tier.weight,0);
 const factionUniqueRecruits={
   dragon:[dragonKnightRecruit],deity:[michaelRecruit],colossus:[wukongRecruit],sentinel:[teacherRecruit],santa:[emissaryRecruit,vampireRecruit]
 };
@@ -83,16 +84,13 @@ function takeBooster(side,random){
   const drawn=boosterDraws[side];
   const signature=missions.random.signatureUnits[side];
   const pools=boosterPools(signature);
-  const weight=pools.reduce((total,pool,i)=>total+(pool.length?boosterTiers[i].weight:0),0);
   // A saved campaign always yields the same next card for this faction.
   const roll=random??seededRandom(campaignSeed^Math.imul(factions.indexOf(side)+1,0x6c8e9cf5)
     ^Math.imul(drawn.length+1,0x9e3779b9));
-  let ticket=roll(weight);
-  const tier=pools.findIndex((pool,i)=>{
-    if(!pool.length)return false;
-    ticket-=boosterTiers[i].weight;
-    return ticket<0;
-  });
+  let ticket=roll(boosterWeight);
+  const rolledTier=boosterTiers.findIndex(tier=>(ticket-=tier.weight)<0);
+  // A faction without a unique card uses the regular pool for those rolls.
+  const tier=pools[rolledTier].length?rolledTier:0;
   const preferDuplicate=roll(100)<20;
   const preferred=pools[tier].filter(type=>hasUnitUnlock(side,type)===preferDuplicate);
   const eligible=preferred.length?preferred:pools[tier];
