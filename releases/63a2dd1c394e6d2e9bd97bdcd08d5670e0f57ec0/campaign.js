@@ -37,6 +37,9 @@ function validateCampaign(record){
     ||(snapshot.alienFaction!==undefined&&!alienFaction))return false;
   const config=campaignConfig(record.seed,slots,alienFaction);
   if(!validSavedOrbitals(snapshot.orbitals,config,snapshot.round))return false;
+  const purchases=snapshot.signaturePurchases;
+  if(purchases!==undefined&&(!Array.isArray(purchases)||new Set(purchases).size!==purchases.length
+    ||purchases.some(side=>typeof side!=='string'||!Object.hasOwn(config.signatureUnits,side))))return false;
   const draws=savedBoosterDraws(snapshot);
   if(draws!==undefined&&!validBoosterDraws(draws,config,snapshot.round))return false;
   if(snapshot.boosterBonuses!==undefined&&!validBoosterBonuses(snapshot.boosterBonuses,draws))return false;
@@ -97,6 +100,7 @@ function createCampaignRecord(){
   const snapshot={
     ...(campaignAlienFaction?{alienFaction:true}:{}),
     ...(orbitals.length?{orbitals}:{}),
+    ...(signaturePurchases.size?{signaturePurchases:[...signaturePurchases]}:{}),
     ...(boosterDraws?{boosterDraws:structuredClone(boosterDraws),boosterBonuses:structuredClone(boosterBonuses)}:{}),
     version:saveVersion,mission:'random',round,squadOrders,
     treasure:treasureTile?index(treasureTile.x,treasureTile.y):null,relics:[...foundRelics],
@@ -156,6 +160,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
     boosterBonuses=snapshot.boosterBonuses?structuredClone(snapshot.boosterBonuses):defaultBoosterBonuses(boosterDraws);
   }
   round=snapshot.round;
+  for(const side of snapshot.signaturePurchases??[])signaturePurchases.add(side);
   for(const {side,position,launched} of snapshot.orbitals??[])setOrbitalDeployment(side,tiles[position],launched);
   treasureTile=tiles[snapshot.treasure];
   foundRelics=new Set(snapshot.relics);

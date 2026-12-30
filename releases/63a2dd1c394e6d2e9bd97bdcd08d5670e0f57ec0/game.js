@@ -80,7 +80,7 @@ const unitRoles = {
   michael:'심판의 검으로 인접한 지상·공중 적을 공격합니다. 기본 위력은 대상의 계급에 따라 이병 1에서 5성 장군 18까지 계급당 1씩 증가합니다.',
   teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
   vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈량이 대상의 최대 체력·병력의 10% 이상이면 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
-  emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
+  emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 특수 유닛은 회유할 수 없습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
   scout:'이동력 6으로 빠르게 이동하고, 3칸 안의 지상 은폐 유닛을 탐지합니다.',
   antitank:'차량에 추가 피해를 줍니다.',
   engineer:'가교(＋)를 놓거나 물가에서 수로(≈)를 팝니다. 둘 다 행동을 사용합니다.',
@@ -788,7 +788,7 @@ function supportAction(unit,tile,from=unit?.tile){
     &&!isLamp(target)&&unitRank(target)<rankNames.length-1)return '승급';
   if(unit.type==='vampire'&&target?.side&&target.side!==unit.side&&target.hp>=5
     &&visible(target,unit.side)&&!weaponStatus(unit,target,from))return '흡혈';
-  if(unit.type==='emissary'&&target?.side&&target.side!==unit.side
+  if(unit.type==='emissary'&&target?.side&&target.side!==unit.side&&!types[target.type].signature
     &&target.hp<unit.hp&&unitRank(target)<unitRank(unit)&&visible(target,unit.side)&&!isLamp(target))return '회유';
   if(unit.type==='engineer'&&!target){
     if(tile.key==='q')return '가교';
@@ -812,6 +812,7 @@ function describeVampireDrain(unit,target){
 }
 
 function support(unit,tile,operation){
+  if(operation==='회유'&&supportAction(unit,tile)!==operation)return false;
   unit.fired=true;
   if(operation==='승급'){
     const target=at(tile);
@@ -1547,7 +1548,7 @@ function reset(preset=null,{boosters=mission.value==='random'&&!!boosterDraws}={
   round=1;
   phase='blue';
   collectIncome('blue');
-  message=boosters?'부스트팩에서 이번 작전의 생산 유닛을 해금하세요.':signatureUnits?'이번 작전의 아군은 '+sideNames.blue+' 진영입니다. 특수 유닛은 '+types[signatureUnits.blue].name+'입니다. 본부에서 '+signatureCost+' G로 재생산할 수 있습니다.'
+  message=boosters?'부스트팩에서 이번 작전의 생산 유닛을 해금하세요.':signatureUnits?'이번 작전의 아군은 '+sideNames.blue+' 진영입니다. 특수 유닛은 '+types[signatureUnits.blue].name+'입니다. 본부에서 첫 구매 '+firstSignatureCost+' G, 이후 '+repeatSignatureCost+' G로 생산할 수 있습니다.'
     :economy?'점령할 거점을 고르세요. 지시한 부대가 버티면 다음 턴에 확보합니다.':sideNames.blue+' 차례';
   resetMusicThreat();
   render();

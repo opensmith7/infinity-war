@@ -15,7 +15,8 @@ const theaterRecruits=[
   ['submarine',9,'잠항'],['carrier',12,'항공 수송']
 ];
 const allRecruits=[...recruits,...theaterRecruits];
-const signatureCost=1000;
+const firstSignatureCost=100;
+const repeatSignatureCost=500;
 const deitySummonLimit=7;
 const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 시 완전 회복'];
 const wukongRecruit=['wukong',45,'공중 · 여의봉 1~2칸 · 지상 분신 소환'];
@@ -23,14 +24,14 @@ const ufoRecruit=['ufo',45,'공중 수송 · 거리 제한 없는 순간이동 �
 const michaelRecruit=['michael',45,'공중 · 인접 지상·공중 공격 · 대상 계급에 따라 기본 위력 1~18'];
 const teacherRecruit=['teacher',30,'인접 아군을 한 계급 승급'];
 const vampireRecruit=['vampire',30,'인접한 적의 현재 체력·병력 20% 흡혈 · 자신의 최대 체력 20% 회복 · 흡혈량이 대상 최대치의 10% 이상이면 공격력·최대 체력 +1'];
-const emissaryRecruit=['emissary',24,'인접한 적의 현재 체력과 계급이 모두 낮으면 회유'];
+const emissaryRecruit=['emissary',24,'체력과 계급이 낮은 인접 적을 회유 · 특수 유닛 제외'];
 const signatureRecruits=[
-  ['dragon',signatureCost,'1~2칸 공격 · 지상·해상 표적에 광역 피해'],
-  ['colossus',signatureCost,'강력한 인접 공격 · 지상·해상·공중 타격'],
-  ['deity',signatureCost,'체력 100 · 소환 유닛 최대 '+deitySummonLimit+'기 · 소환 실패 시 체력 -10'],
-  ['sentinel',signatureCost,'원거리 공격 · 점령 · 인접 아군 회복'],
-  ['zherkan',signatureCost,'궤도 개척 · 적 마비 · 같은 칸·인접 아군 생산비 50% 할인'],
-  ['santa',signatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
+  ['dragon',firstSignatureCost,'1~2칸 공격 · 지상·해상 표적에 광역 피해'],
+  ['colossus',firstSignatureCost,'강력한 인접 공격 · 지상·해상·공중 타격'],
+  ['deity',firstSignatureCost,'체력 100 · 소환 유닛 최대 '+deitySummonLimit+'기 · 소환 실패 시 체력 -10'],
+  ['sentinel',firstSignatureCost,'원거리 공격 · 점령 · 인접 아군 회복'],
+  ['zherkan',firstSignatureCost,'궤도 개척 · 적 마비 · 같은 칸·인접 아군 생산비 50% 할인'],
+  ['santa',firstSignatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
 ];
 const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','sentinel','wukongClone']);
 const properties = {
@@ -69,11 +70,13 @@ const creditBalance = document.querySelector('#credit-balance');
 const findWorkshop = document.querySelector('#find-workshop');
 const tileServices = new Map();
 const propertyStates = new Map();
+const signaturePurchases = new Set();
 let treasury = null, recentRecruit = null;
 
 function resetEconomy(config){
   treasury=config?Object.fromEntries(factions.map(side=>[side,5])):null;
   recentRecruit=null;
+  signaturePurchases.clear();
   propertyStates.clear();
   tileServices.clear();
   strategyPanel.hidden=!treasury;
@@ -236,8 +239,12 @@ function hasProductionDiscount(tile){
 function workshopOffers(tile){
   const site=propertyStates.get(tile);
   const offers=productionOffers(site,missions[mission.value]).filter(([type])=>hasUnitUnlock(site.owner,type));
-  if(!offers.length||!hasProductionDiscount(tile))return offers;
-  return offers.map(([type,cost,role])=>[type,Math.ceil(cost/2),role]);
+  if(!offers.length)return offers;
+  const discount=hasProductionDiscount(tile);
+  return offers.map(([type,cost,role])=>{
+    const price=types[type].signature&&signaturePurchases.has(site.owner)?repeatSignatureCost:cost;
+    return [type,discount?Math.ceil(price/2):price,role];
+  });
 }
 
 function productionOffers(site,config){
@@ -294,6 +301,7 @@ function recruitStatus(side,tile,cost,type=workshopOffers(tile)[0]?.[0]){
 
 function deployRecruit(side,type,tile,cost,squad=null){
   treasury[side]-=cost;
+  if(types[type].signature)signaturePurchases.add(side);
   const produced={side,type,tile,hp:maxHealth({type}),rank:productionRank(side,type),moved:true,fired:true,cargo:null,squad};
   units.push(produced);
   return produced;
@@ -476,7 +484,7 @@ function initEconomy(){
     ...squadNumbers.map(number=>new Option(number+'번 부대',number)));
   autoRecruitType.addEventListener('change',updateAutoRecruit);
   autoRecruitSquad.addEventListener('change',updateAutoRecruit);
-  document.querySelector('#signature-cost').textContent=signatureCost+' G';
+  document.querySelector('#signature-cost').textContent='첫 구매 '+firstSignatureCost+' G, 이후 '+repeatSignatureCost+' G';
   for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,dragonKnightRecruit,wukongRecruit,michaelRecruit,ufoRecruit]){
     const button=document.createElement('button');
     button.type='button';
