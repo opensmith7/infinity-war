@@ -79,20 +79,28 @@ function validBoosterDraws(draws,config,turn){
   });
 }
 
+function openingGuaranteedTier(side,drawn,pools){
+  if(drawn.length>=boosterPackSize)return null;
+  const roll=seededRandom(campaignSeed^Math.imul(factions.indexOf(side)+1,0x4b813343));
+  // Reserve distinct positions so one missing rarity cannot block the other.
+  const special=roll(boosterPackSize);
+  const other=roll(boosterPackSize-1);
+  const unique=other>=special?other+1:other;
+  if(drawn.length>=special&&!pools[2].some(type=>drawn.includes(type))&&pools[2].length)return 2;
+  if(drawn.length>=unique&&!pools[1].some(type=>drawn.includes(type))&&pools[1].length)return 1;
+  return null;
+}
+
 function takeBooster(side,random){
   if(remainingBoosters(side)<=0||pendingBoosterBonus(side))return null;
   const drawn=boosterDraws[side];
   const signature=missions.random.signatureUnits[side];
-  if(!drawn.length&&signatureRecruits.some(([type])=>type===signature)){
-    drawn.push(signature);
-    return {type:signature,tier:2,duplicate:false,rank:productionRank(side,signature),promoted:false};
-  }
   const pools=boosterPools(signature);
   // A saved campaign always yields the same next card for this faction.
   const roll=random??seededRandom(campaignSeed^Math.imul(factions.indexOf(side)+1,0x6c8e9cf5)
     ^Math.imul(drawn.length+1,0x9e3779b9));
-  let tier=1, preferDuplicate=false;
-  if(drawn.length!==1||!pools[tier].length){
+  let tier=openingGuaranteedTier(side,drawn,pools), preferDuplicate=false;
+  if(tier===null){
     let ticket=roll(boosterWeight);
     const rolledTier=boosterTiers.findIndex(candidate=>(ticket-=candidate.weight)<0);
     // A faction without a unique card uses the regular pool for those rolls.
