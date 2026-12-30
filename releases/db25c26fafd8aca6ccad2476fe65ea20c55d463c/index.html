@@ -14,10 +14,11 @@
     </div>
   </div>
   <input id="mission" type="hidden" value="valley">
-  <header class="field-hud">
+  <header class="field-hud" data-hud-panel="status">
     <div class="hud-line console-rail">
+      <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="operations-open enemy-reading-value faction-strength hud-objective challenge-hud" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
       <button id="operations-open" class="operation-plaque" type="button" aria-label="작전 선택" title="작전 선택"><span data-glyph="crest"></span><span id="hud-mission"></span><span data-glyph="chevron"></span></button>
-      <div class="hud-reading"><span data-glyph="clock"></span><span id="turn"></span></div>
+      <div class="hud-reading"><span data-glyph="clock"></span><span id="turn"></span><span id="compact-turn"></span></div>
     </div>
     <div class="hud-line console-rail" id="treasury-hud" hidden>
       <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong><span id="income-reading"></span></div>
@@ -31,8 +32,9 @@
     <div class="hud-line" id="challenge-hud" hidden><button id="challenge-chip" class="engraved-button" type="button" title="작전 도전"><span data-glyph="star"></span><span id="chip-label"></span></button></div>
   </header>
 
-  <div class="camera-hud">
-    <div class="utility-buttons">
+  <div class="camera-hud" data-hud-panel="camera">
+    <button id="camera-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="camera-utilities overview-dock map-tools map-coordinates selected-unit-art" aria-label="지도와 설정 접기"><span data-glyph="chevron" aria-hidden="true"></span><span>지도</span></button>
+    <div class="utility-buttons" id="camera-utilities">
       <button id="roster-open" class="crest-button" type="button" aria-label="아군 편성" title="아군 편성"><span data-glyph="roster"></span></button>
       <button id="pace-toggle" class="crest-button" type="button" aria-label="빠른 진행"><span data-glyph="normal"></span></button>
       <button id="sound-toggle" class="crest-button" type="button" aria-label="전체 음소거" aria-pressed="false" title="전체 음소거"><span data-glyph="sound"></span></button>
@@ -47,9 +49,9 @@
   </div>
 
   <div class="field-dock">
-    <aside id="unit-inspector" class="cast-frame" hidden aria-label="선택 정보">
+    <aside id="unit-inspector" class="cast-frame" data-hud-panel="selection" hidden aria-label="선택 정보">
       <div class="inspection">
-        <div class="portrait"><canvas id="unit-portrait" width="256" height="256" aria-hidden="true"></canvas></div>
+        <div class="portrait" id="selection-portrait"><canvas id="unit-portrait" width="256" height="256" aria-hidden="true"></canvas></div>
         <div class="inspection-name">
           <div class="name-ribbon"><canvas id="selection-rank" width="64" height="52" role="img" hidden></canvas><h2 id="selection-name"></h2><span id="selection-coordinates"></span></div>
           <div id="gauge-readings">
@@ -58,9 +60,9 @@
           </div>
           <meter id="unit-health" class="sr-only" min="0" max="10" aria-label="유닛 체력" hidden></meter><p id="unit" class="sr-only"></p>
         </div>
-        <div class="inspector-controls"><button id="inspect-toggle" class="crest-button" type="button" aria-label="선택 세부 정보" title="선택 세부 정보" aria-controls="inspection-detail" aria-expanded="false"><span data-glyph="inspect"></span></button><button id="dismiss-selection" class="crest-button" type="button" aria-label="선택 해제" title="선택 해제"><span data-glyph="close"></span></button></div>
+        <div class="inspector-controls"><button id="selection-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="selection-portrait selection-coordinates inspection-content" aria-label="선택 정보 접기"><span data-glyph="chevron" aria-hidden="true"></span></button><button id="inspect-toggle" class="crest-button" type="button" aria-label="선택 세부 정보" title="선택 세부 정보" aria-controls="inspection-detail" aria-expanded="false"><span data-glyph="inspect"></span></button><button id="dismiss-selection" class="crest-button" type="button" aria-label="선택 해제" title="선택 해제"><span data-glyph="close"></span></button></div>
       </div>
-      <div class="inspection-content">
+      <div class="inspection-content" id="inspection-content">
         <div id="inspection-detail" hidden>
           <dl id="unit-stats" class="unit-stats"></dl>
           <button id="inspect-equipment" class="engraved-button" type="button" hidden></button>

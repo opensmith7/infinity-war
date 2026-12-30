@@ -24,6 +24,31 @@ const missionTitles={
 let inspecting=false;
 let detailsExpanded=false;
 
+const compactHud=matchMedia('(max-width:740px), (max-height:450px), (pointer:coarse) and (max-width:950px)');
+for(const [id,name] of [
+  ['field-hud-toggle','전황'],['camera-hud-toggle','지도와 설정'],['selection-hud-toggle','선택 정보']
+]){
+  const button=document.getElementById(id);
+  const panel=button.closest('[data-hud-panel]');
+  let override=null;
+  function sync(){
+    const expanded=override??!compactHud.matches;
+    const focused=document.activeElement;
+    panel.dataset.collapsed=String(!expanded);
+    const label=name+(expanded?' 접기':' 펼치기');
+    button.setAttribute('aria-expanded',String(expanded));
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    if(panel.contains(focused)&&!focused.getClientRects().length)button.focus({preventScroll:true});
+  }
+  button.addEventListener('click',()=>{
+    override=button.getAttribute('aria-expanded')!=='true';
+    sync();
+  });
+  compactHud.addEventListener('change',sync);
+  sync();
+}
+
 function initScreen(){
   document.querySelector('#mission-list').hidden=!laboratory;
   document.querySelector('#reset').hidden=!laboratory;

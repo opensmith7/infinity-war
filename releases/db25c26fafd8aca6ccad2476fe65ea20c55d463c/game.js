@@ -1126,6 +1126,8 @@ function render(focus=false){
     entries.push({tile,unit,property,treasure,dropped,moving,attacking,forecast,support,readyWorkshop,marker,done,actionable,selected:selectedTile});
   }
   document.querySelector('#turn').textContent='T'+String(round).padStart(2,'0')+' / '+(phase==='done'?'작전 종료':sideNames[phase]+' 차례');
+  document.querySelector('#compact-turn').textContent='T'+String(round).padStart(2,'0')
+    +' · '+(phase==='done'?'종료':phase==='blue'?'내 턴':sideShort[phase]+' 턴');
   document.querySelector('#unit').textContent=selected
     ?unitDisplayName(selected)+' · 체력 '+selected.hp+'/'+maxHealth(selected)+' · 이동 '+(selected.moved?'완료':selected.type==='ufo'?'순간이동':unitMove(selected))+(types[selected.type].min?' · 공격 '+(selected.fired?'완료':(selected.readyTurn??0)>round?'재장전 중':'가능'):'')+(selected.cargo?' · '+types[selected.cargo.type].name+' 수송 중':'')
     :inspected?unitFactionName(inspected)+' · '+unitDisplayName(inspected)+' · 체력 '+inspected.hp+'/'+maxHealth(inspected)
