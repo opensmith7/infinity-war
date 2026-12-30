@@ -104,13 +104,47 @@ rankInsigniaArt.addEventListener('load',()=>{
 });
 rankInsigniaArt.src=fieldArtData.ranks;
 
+function drawOfficerInsignia(ctx,count,fieldGrade){
+  // Keep the original metal frame and replace only the emblem panel.
+  const panel=ctx.createRadialGradient(27,20,2,32,26,30);
+  panel.addColorStop(0,'#253c56');
+  panel.addColorStop(1,'#101b29');
+  polygon(ctx,[[13,8],[51,8],[56,13],[56,39],[51,44],[13,44],[8,39],[8,13]],panel);
+
+  const radius=count===1?15:count===2?11:7.6;
+  const spacing=count===3?15.8:24;
+  const metal=ctx.createLinearGradient(0,26-radius,0,26+radius);
+  for(const [offset,color] of (fieldGrade
+    ?[[0,'#fff1b7'],[.43,'#f6d078'],[.52,'#dbad54'],[1,'#a7712d']]
+    :[[0,'#f8ffff'],[.43,'#d5e8ed'],[.52,'#a4bbc7'],[1,'#6d8999']])){
+    metal.addColorStop(offset,color);
+  }
+
+  for(let i=0;i<count;i++){
+    const x=32+(i-(count-1)/2)*spacing;
+    // Deep gaps between the rays keep their outline distinct from diamonds.
+    const points=Array.from({length:fieldGrade?32:4},(_,index)=>{
+      const angle=-Math.PI/2+index*Math.PI/(fieldGrade?16:2);
+      const distance=fieldGrade&&index%2?radius*.68:radius;
+      return [x+Math.cos(angle)*distance*(fieldGrade?1:.77),26+Math.sin(angle)*distance];
+    });
+    polygon(ctx,points,metal);
+    if(!fieldGrade){
+      polygon(ctx,[[x,26-radius],[x,26],[x-radius*.77,26]],'#e4f5fa');
+      polygon(ctx,[[x,26],[x+radius*.77,26],[x,26+radius]],'#8da9b7');
+    }
+  }
+}
+
 function rankInsignia(rank){
   if(rankInsigniaSprites.has(rank))return rankInsigniaSprites.get(rank);
   const canvas=document.createElement('canvas');
   canvas.width=64;
   canvas.height=52;
   if(rankInsigniaArt.naturalWidth){
-    canvas.getContext('2d').drawImage(rankInsigniaArt,rank%6*64,Math.floor(rank/6)*52,64,52,0,0,64,52);
+    const ctx=canvas.getContext('2d');
+    ctx.drawImage(rankInsigniaArt,rank%6*64,Math.floor(rank/6)*52,64,52,0,0,64,52);
+    if(rank>=7&&rank<=12)drawOfficerInsignia(ctx,(rank-7)%3+1,rank>=10);
     rankInsigniaSprites.set(rank,canvas);
   }
   return canvas;
