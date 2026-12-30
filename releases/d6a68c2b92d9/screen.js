@@ -219,8 +219,7 @@ function renderContext(){
   }
   if(choosing){
     contextAbilityLabel.textContent=operation;
-    const healing=Math.min(Math.floor(maxHealth(selected)/5),maxHealth(selected)-selected.hp);
-    contextAbility.title=operation==='흡혈'?'흡혈 · 피해 '+Math.floor(target.hp/5)+' / 회복 '+healing+' / 공격력·최대 체력 +1 (영구)'
+    contextAbility.title=operation==='흡혈'?describeVampireDrain(selected,target)
       :'회유 · 이 유닛을 아군으로 합류';
   }
   const allies=open?allyActions(selected,target):[];

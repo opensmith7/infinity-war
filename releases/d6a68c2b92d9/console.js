@@ -125,6 +125,7 @@ function previewTarget(tile){
   }
   const judgment=judgmentLabel(selected,target);
   if(judgment)targetPreview.textContent+=' · '+judgment;
+  if(supportAction(selected,tile)==='흡혈')targetPreview.textContent+=' · '+describeVampireDrain(selected,target);
   targetPreview.hidden=false;
 }
 function statField(label,value){

@@ -75,7 +75,7 @@ const unitRoles = {
   wukongClone:'보병과 같은 능력으로 이동·공격·점령할 수 있습니다. 소환 다음 턴부터 행동합니다.',
   michael:'심판의 검으로 인접한 지상·공중 적을 공격합니다. 기본 위력은 대상의 계급에 따라 이병 1에서 5성 장군 18까지 계급당 1씩 증가합니다.',
   teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
-  vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈에 성공할 때마다 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
+  vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈량이 대상의 최대 체력·병력의 10% 이상이면 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
   emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
   scout:'이동력 6으로 빠르게 이동하고, 3칸 안의 지상 은폐 유닛을 탐지합니다.',
   antitank:'차량에 추가 피해를 줍니다.',
@@ -776,6 +776,19 @@ function supportAction(unit,tile,from=unit?.tile){
     ||(unit.type==='rescue'&&domain(target)==='air')))return '수리';
   return '';
 }
+function vampireDrain(unit,target){
+  const drained=Math.floor(target.hp/5);
+  const healed=Math.min(Math.floor(maxHealth(unit)/5),maxHealth(unit)-unit.hp);
+  const threshold=Math.ceil(maxHealth(target)/10);
+  return {drained,healed,threshold,grows:drained>=threshold};
+}
+
+function describeVampireDrain(unit,target){
+  const {drained,healed,threshold,grows}=vampireDrain(unit,target);
+  return '흡혈 · 피해 '+drained+' / 회복 '+healed
+    +(grows?' / 공격력·최대 체력 +1 (영구)':' / 성장 없음 (필요 '+threshold+')');
+}
+
 function support(unit,tile,operation){
   unit.fired=true;
   if(operation==='승급'){
@@ -784,13 +797,15 @@ function support(unit,tile,operation){
     message=unitDisplayName(target)+' · '+rankName(target)+' 승급';
   }else if(operation==='흡혈'){
     const target=at(tile);
-    const drained=Math.floor(target.hp/5);
-    const healed=Math.min(Math.floor(maxHealth(unit)/5),maxHealth(unit)-unit.hp);
+    const {drained,healed,grows}=vampireDrain(unit,target);
     target.hp-=drained;
-    unit.drainGrowth=(unit.drainGrowth??0)+1;
-    unit.hp+=healed+1;
+    unit.hp+=healed;
+    if(grows){
+      unit.drainGrowth=(unit.drainGrowth??0)+1;
+      unit.hp++;
+    }
     message=unitDisplayName(unit)+' 흡혈 · '+unitDisplayName(target)+' '+drained+' 피해 · 자신 '+healed+' 회복'
-      +' · 공격력 +1 / 최대 체력 +1 (영구)';
+      +(grows?' · 공격력 +1 / 최대 체력 +1 (영구)':' · 성장 조건 미달');
   }else if(operation==='회유'){
     const target=at(tile);
     const previous=sideNames[target.side];
@@ -1055,7 +1070,7 @@ function render(focus=false){
         (tile.y+1)+'행 '+(tile.x+1)+'열',terrainName(tile),floodRisk(tile)&&'다음 침수 구역',propertyDescription(tile),readyWorkshop&&'생산 가능',
         unit&&(unitFactionName(unit)+' '+unitDisplayName(unit)+' · '+rankName(unit)+' · 체력 '+unit.hp),
         actionable&&'행동 가능',unit?.gear&&('장착 장비 '+equipment[unit.gear].name),unit?.cargo&&(types[unit.cargo.type].name+' 수송 중'),transport&&(unit?'탑승 가능':selected?.type==='carrier'?'출격 가능':'하차 가능'),
-        operation&&(operation==='흡혈'?'흡혈 가능 · 피해 '+Math.floor(unit.hp/5):operation+' 가능'),unit&&isLamp(unit)&&('램프 점령 '+lampClaimLabel(unit)),lampClaim&&'램프 점령 시도 가능',
+        operation&&(operation==='흡혈'?describeVampireDrain(selected,unit):operation+' 가능'),unit&&isLamp(unit)&&('램프 점령 '+lampClaimLabel(unit)),lampClaim&&'램프 점령 시도 가능',
         dropped&&(equipment[dropped].name+' · 턴 종료 시 소멸'),treasure&&(treasureClaim?'보물 상자 열기 가능':'보물 상자'),moving&&'이동 가능',blocked,attacking&&judgmentLabel(selected,unit),attacking&&('공격 가능 · 주는 피해 '+forecast.defenderLoss+' · 받는 반격 '+forecast.attackerLoss)
       ].filter(Boolean).join(', '));
     }
