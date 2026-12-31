@@ -46,7 +46,7 @@
   </header>
 
   <div class="camera-hud" data-hud-panel="camera">
-    <button id="camera-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="camera-utilities overview-dock map-tools map-coordinates selected-unit-art" aria-label="지도와 설정 접기"><span data-glyph="chevron" aria-hidden="true"></span><span>지도</span></button>
+    <button id="camera-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="camera-utilities overview-dock map-tools map-coordinates" aria-label="지도와 설정 접기"><span data-glyph="chevron" aria-hidden="true"></span><span>지도</span></button>
     <div class="utility-buttons" id="camera-utilities">
       <button id="roster-open" class="crest-button" type="button" aria-label="아군 편성" title="아군 편성"><span data-glyph="roster"></span></button>
       <button id="pace-toggle" class="crest-button" type="button" aria-label="빠른 진행"><span data-glyph="normal"></span></button>
@@ -56,9 +56,6 @@
     <div id="overview-dock" class="cast-frame"><button id="overview" type="button" aria-label="전체 지도에서 이동" title="전체 지도에서 이동"><canvas width="144" height="104" aria-hidden="true"></canvas></button><span class="map-bearing" aria-hidden="true">N</span></div>
     <div id="map-tools" class="zoom-controls console-rail"><button id="zoom-out" class="crest-button" type="button" aria-label="지도 축소" title="지도 축소"><span data-glyph="minus"></span></button><output id="zoom-level" aria-label="지도 배율"></output><button id="zoom-in" class="crest-button" type="button" aria-label="지도 확대" title="지도 확대"><span data-glyph="plus"></span></button><button id="locate-unit" class="crest-button" type="button" aria-label="선택 위치" title="선택 위치 · V"><span data-glyph="locate"></span></button></div>
     <p id="map-coordinates"></p>
-    <figure id="selected-unit-art" aria-label="선택 유닛 삽화" hidden>
-      <img alt="" draggable="false"><figcaption></figcaption>
-    </figure>
   </div>
 
   <nav id="context-menu" class="cast-frame" aria-label="선택 명령" hidden>
@@ -155,6 +152,9 @@
     <form method="dialog"><button class="crest-button" type="submit" aria-label="선택 세부 정보 닫기" title="닫기" autofocus><span data-glyph="close" aria-hidden="true"></span></button></form>
   </header>
   <div class="unit-detail-body">
+    <figure id="selected-unit-art" aria-label="선택 유닛 삽화" hidden>
+      <img alt="" draggable="false"><figcaption></figcaption>
+    </figure>
       <div class="inspection">
         <div class="portrait" id="selection-portrait"><canvas id="unit-portrait" width="256" height="256" aria-hidden="true"></canvas></div>
         <div class="inspection-name">
