@@ -734,6 +734,8 @@ function canCarry(transport,unit){
   return (mode==='beach'||mode==='land')&&isBasicInfantry(unit);
 }
 function canBoard(unit,transport){
+  // Keep legacy cargo unloadable while preventing new transport-to-transport boarding.
+  if(types[unit?.type]?.transport)return false;
   return !!(unit&&transport&&!unit.moved&&unit.side===transport.side&&!unitParalyzed(unit)&&!unitParalyzed(transport)&&!transport.cargo
     &&distance(unit.tile,transport.tile)===1&&canCarry(transport,unit));
 }
