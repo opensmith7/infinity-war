@@ -217,7 +217,7 @@ function showSavedGames(launchedFromTitle){
   }
   fromTitle=launchedFromTitle;
   titleScreen.close();
-  operationsPanel.close();
+  fieldManual.close();
   const list=document.querySelector('#campaign-slots');
   list.replaceChildren(...choices.map(option=>{
     const button=document.createElement('button');
@@ -312,7 +312,7 @@ loadCampaignButton.addEventListener('click',()=>showSavedGames(true));
 document.querySelector('#campaign-load').addEventListener('click',()=>showSavedGames(false));
 document.querySelector('#return-title').addEventListener('click',()=>{
   if((phase!=='blue'&&phase!=='done'))return;
-  operationsPanel.close();
+  fieldManual.close();
   showTitleScreen();
 });
 saveCampaignButton.addEventListener('click',()=>{

@@ -82,8 +82,10 @@ new MutationObserver(followNewInspectionDetails).observe(inspectionContent.close
 
 
 document.querySelector('#help-open').addEventListener('click',()=>{
+  renderCampaignControls();
   fieldSound('command');
   fieldManual.showModal();
+  fieldManual.scrollTop=0;
 });
 function resetConsole(){
   dispatchLog=[];

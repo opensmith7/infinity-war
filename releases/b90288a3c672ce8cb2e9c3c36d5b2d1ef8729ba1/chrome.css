@@ -1460,7 +1460,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .hud-toggle[aria-expanded="true"] .glyph{transform:rotate(180deg)}
 .field-hud #compact-turn{display:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .field-hud #field-hud-toggle{order:3}
-.field-hud[data-collapsed="true"] #operations-open,
 .field-hud[data-collapsed="true"] .enemy-reading,
 .field-hud[data-collapsed="true"] #income-reading,
 .field-hud[data-collapsed="true"] #find-workshop,
@@ -1485,12 +1484,10 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 }
 .field-hud[data-collapsed="true"] #flood-warning{grid-column:1/-1}
 
-.camera-hud #camera-hud-toggle{
-  display:flex;align-items:center;justify-content:center;gap:3px;
-  justify-self:end;font-size:11px;white-space:nowrap;width:auto;
-}
-.camera-hud[data-collapsed="true"]>:not(#camera-hud-toggle){display:none}
-.camera-hud[data-collapsed="true"]{gap:0;padding:2px}
+.camera-hud #camera-utilities{justify-self:end}
+.camera-hud[data-collapsed="true"] > :not(#camera-utilities),
+.camera-hud[data-collapsed="true"] #camera-utilities > :not(#camera-hud-toggle){display:none}
+.camera-hud[data-collapsed="true"]{gap:0}
 
 #unit-inspector[data-collapsed="true"]{
   aspect-ratio:auto;max-height:none;width:max-content;max-width:100%;
@@ -1518,7 +1515,7 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   position:absolute;bottom:0;left:0;
 }
 @media(max-width:740px),(max-height:450px),(pointer:coarse) and (max-width:950px){
-  .field-hud #field-hud-toggle,.camera-hud #camera-hud-toggle,
+  .field-hud #field-hud-toggle,
   #unit-inspector .inspector-controls .hud-toggle,
   #unit-inspector[data-collapsed="true"] #dismiss-selection{
     min-width:44px;min-height:44px;
@@ -1530,8 +1527,8 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   .field-hud[data-collapsed="true"] #boosters-open{min-height:36px}
 }
 @media(max-width:420px){
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"]{
-    max-width:calc(100vw - 154px);
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud{
+    max-width:calc(100vw - 199px);
   }
 }
 
@@ -1667,3 +1664,21 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 #field-operation #hud-objective,
 #field-factions #faction-strength,
 #field-factions .enemy-reading{pointer-events:auto}
+@media(max-width:360px){
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud .field-heading{flex-wrap:nowrap}
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud #turn{display:none}
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud #compact-turn{
+    display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;
+  }
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud .credits-reading{
+    flex-wrap:wrap;gap:2px;
+  }
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud #treasury-hud strong{
+    font-size:14px;white-space:nowrap;
+  }
+}
+
+#field-operation .operation-plaque{margin:0 0 4px;min-height:0}
+#campaign-settings-title{margin:0 0 6px;font-size:15px;color:#fff1bd}
+#campaign-settings #mission-list:empty,#campaign-settings #save-notice:empty,
+#campaign-settings .panel-actions:not(:has(button:not([hidden]))){display:none}

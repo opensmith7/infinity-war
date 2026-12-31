@@ -1,7 +1,6 @@
 'use strict';
 
 const campaignOutcome=document.querySelector('#campaign-outcome');
-const operationsPanel=document.querySelector('#operations');
 const rosterPanel=document.querySelector('#roster-panel');
 const productionPanel=document.querySelector('#production');
 const challengeDossier=document.querySelector('#challenge-dossier');
@@ -69,18 +68,9 @@ for(const [id,name] of [
   sync();
 }
 
-operationsPanel.addEventListener('close',()=>{
-  if(fieldTabs[2].getAttribute('aria-selected')!=='true')return;
-  const restoreFocus=document.activeElement===document.getElementById('operations-open');
-  selectFieldTab(fieldTabs[0]);
-  if(restoreFocus)fieldTabs[0].focus({preventScroll:true});
-});
-
 function initScreen(){
   document.querySelector('#mission-list').hidden=!laboratory;
   document.querySelector('#reset').hidden=!laboratory;
-  if(!laboratory)document.querySelector('#operations-open').setAttribute('aria-label','작전 메뉴');
-  if(!laboratory)document.querySelector('#operations-title span:last-child').textContent='작전 메뉴';
   if(!laboratory)return;
   for(const [id,[number,title]] of Object.entries(missionTitles)){
     const button=document.createElement('button');
@@ -99,7 +89,7 @@ function initScreen(){
     name.append(titleText,info);
     button.append(badge,name,operationArt(field));
     button.addEventListener('click',()=>{
-      if(mission.value===id){operationsPanel.close();return;}
+      if(mission.value===id){fieldManual.close();return;}
       mission.value=id;
       fieldSound('command');
       reset();
@@ -110,7 +100,7 @@ function initScreen(){
 
 function resetScreen(){
   inspecting=false;
-  for(const dialog of [operationsPanel,rosterPanel,productionPanel,challengeDossier,fieldManual,campaignOutcome,squadPanel,unitInspector])dialog.close();
+  for(const dialog of [rosterPanel,productionPanel,challengeDossier,fieldManual,campaignOutcome,squadPanel,unitInspector])dialog.close();
   document.querySelector('#hud-mission').textContent=mission.value==='random'?topologyNames[missions.random.topology]:missionTitles[mission.value][1];
   for(const button of document.querySelectorAll('#mission-list button')){
     button.setAttribute('aria-pressed',String(button.dataset.mission===mission.value));
@@ -139,10 +129,6 @@ function openGamePanel(panel){
   panel.showModal();
 }
 
-document.querySelector('#operations-open').addEventListener('click',()=>{
-  renderCampaignControls();
-  openGamePanel(operationsPanel);
-});
 document.querySelector('#roster-open').addEventListener('click',()=>openGamePanel(rosterPanel));
 contextProduction.addEventListener('click',()=>openGamePanel(productionPanel));
 

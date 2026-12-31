@@ -137,7 +137,6 @@ body{background:#0d2333}
 .field-hud,.camera-hud,.field-dock,.turn-controls,#context-menu{position:absolute;z-index:2}
 .field-hud{top:max(8px,env(safe-area-inset-top));left:max(9px,env(safe-area-inset-left));width:max-content;max-width:calc(100vw - 205px);padding:5px 7px;background:#11293be8;border-left:2px solid #82c0c1;box-shadow:0 3px 12px #0b1b2ab0;font-size:11px}
 .hud-line{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-#operations-open{display:flex;align-items:center;gap:6px;font-weight:800;color:#d5edf0;background:#1d4152a8}
 .field-hud #turn{padding:3px 5px}.field-hud[data-phase="red"] #turn{border-color:var(--red)}
 .field-hud #treasury-hud{display:flex;gap:5px;margin-top:3px}
 #hud-objective{max-width:30ch;margin-top:3px;color:var(--muted)}
@@ -185,7 +184,7 @@ body{background:#0d2333}
 #roster-panel #recent-events{margin-top:6px;font-size:11px}
 @media(max-width:740px),(max-height:480px){
   .field-hud{max-width:calc(100vw - 151px);padding:3px 4px;font-size:10px}
-  .field-hud button{min-height:31px}#operations-open{font-size:11px}
+  .field-hud button{min-height:31px}
   .field-hud #enemy-credit{font-size:9px}#hud-objective{font-size:10px}
   .camera-hud{gap:3px}.utility-buttons,.camera-hud .zoom-controls{gap:2px}
   .camera-hud button{min-height:34px;min-width:30px;padding:2px 5px}
