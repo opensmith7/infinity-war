@@ -15,21 +15,34 @@
   </div>
   <input id="mission" type="hidden" value="valley">
   <header class="field-hud" data-hud-panel="status">
-    <div class="hud-line console-rail">
-      <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="operations-open enemy-reading-value faction-strength hud-objective challenge-hud" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
-      <button id="operations-open" class="operation-plaque" type="button" aria-label="작전 선택" title="작전 선택"><span data-glyph="crest"></span><span id="hud-mission"></span><span data-glyph="chevron"></span></button>
-      <div class="hud-reading"><span data-glyph="clock"></span><span id="turn"></span><span id="compact-turn"></span></div>
+    <div class="hud-line console-rail field-heading">
+      <div class="hud-reading"><span data-glyph="clock" aria-hidden="true"></span><span id="turn"></span><span id="compact-turn"></span></div>
+      <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="field-tabs field-tab-content" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
     </div>
-    <div class="hud-line console-rail" id="treasury-hud" hidden>
-      <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong><span id="income-reading"></span></div>
-      <div class="hud-reading enemy-reading"><span data-glyph="shield"></span><span id="enemy-reading-value"></span><small id="enemy-credit" class="sr-only"></small></div>
-      <button id="find-workshop" class="crest-button" type="button" aria-label="생산" title="생산"><span data-glyph="forge"></span></button>
+    <div id="field-tabs" role="tablist" aria-label="전황 정보">
+      <button id="field-overview-tab" type="button" role="tab" aria-selected="true" aria-controls="field-overview">현황</button>
+      <button id="field-factions-tab" type="button" role="tab" aria-selected="false" aria-controls="field-factions" tabindex="-1">세력</button>
+      <button id="field-operation-tab" type="button" role="tab" aria-selected="false" aria-controls="field-operation" tabindex="-1">작전</button>
     </div>
-    <div id="faction-strength" aria-label="진영별 보유 유닛과 생산 한도" role="group"></div>
-    <button id="boosters-open" class="engraved-button" type="button" aria-haspopup="dialog" hidden><span data-glyph="star" aria-hidden="true"></span>부스트팩 <strong id="booster-count">0</strong></button>
-    <p id="hud-objective"></p>
+    <div id="field-tab-content">
+      <section id="field-overview" role="tabpanel" aria-labelledby="field-overview-tab">
+        <div class="hud-line console-rail" id="treasury-hud" hidden>
+          <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong><span id="income-reading"></span></div>
+          <button id="find-workshop" class="crest-button" type="button" aria-label="생산" title="생산"><span data-glyph="forge"></span></button>
+        </div>
+        <button id="boosters-open" class="engraved-button" type="button" aria-haspopup="dialog" hidden><span data-glyph="star" aria-hidden="true"></span>부스트팩 <strong id="booster-count">0</strong></button>
+      </section>
+      <section id="field-factions" role="tabpanel" aria-labelledby="field-factions-tab" tabindex="0" hidden>
+        <div id="faction-strength" aria-label="진영별 보유 유닛과 생산 한도" role="group"></div>
+        <div class="hud-reading enemy-reading"><span data-glyph="shield"></span><span id="enemy-reading-value"></span><small id="enemy-credit" class="sr-only"></small></div>
+      </section>
+      <section id="field-operation" role="tabpanel" aria-labelledby="field-operation-tab" hidden>
+        <button id="operations-open" class="operation-plaque" type="button" aria-label="작전 선택" title="작전 선택"><span data-glyph="crest"></span><span id="hud-mission"></span><span data-glyph="chevron"></span></button>
+        <p id="hud-objective"></p>
+        <div class="hud-line" id="challenge-hud" hidden><button id="challenge-chip" class="engraved-button" type="button" title="작전 도전"><span data-glyph="star"></span><span id="chip-label"></span></button></div>
+      </section>
+    </div>
     <p id="flood-warning" role="status" hidden></p>
-    <div class="hud-line" id="challenge-hud" hidden><button id="challenge-chip" class="engraved-button" type="button" title="작전 도전"><span data-glyph="star"></span><span id="chip-label"></span></button></div>
   </header>
 
   <div class="camera-hud" data-hud-panel="camera">

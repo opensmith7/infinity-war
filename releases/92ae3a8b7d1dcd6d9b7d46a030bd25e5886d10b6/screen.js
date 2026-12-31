@@ -22,6 +22,27 @@ const missionTitles={
 };
 let inspecting=false;
 
+const fieldTabs=[...document.querySelectorAll('#field-tabs [role="tab"]')];
+function selectFieldTab(active){
+  for(const tab of fieldTabs){
+    const selected=tab===active;
+    tab.setAttribute('aria-selected',String(selected));
+    tab.tabIndex=selected?0:-1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden=!selected;
+  }
+}
+
+for(const [index,tab] of fieldTabs.entries()){
+  tab.addEventListener('click',()=>selectFieldTab(tab));
+  tab.addEventListener('keydown',event=>{
+    const last=fieldTabs.length-1;
+    const next={ArrowLeft:(index+last)%fieldTabs.length,ArrowRight:(index+1)%fieldTabs.length,Home:0,End:last}[event.key];
+    if(next===undefined)return;
+    event.preventDefault();
+    selectFieldTab(fieldTabs[next]);
+    fieldTabs[next].focus();
+  });
+}
 const compactHud=matchMedia('(max-width:740px), (max-height:450px), (pointer:coarse) and (max-width:950px)');
 for(const [id,name] of [
   ['field-hud-toggle','전황'],['camera-hud-toggle','지도와 설정']
@@ -33,6 +54,7 @@ for(const [id,name] of [
     const expanded=override??!compactHud.matches;
     const focused=document.activeElement;
     panel.dataset.collapsed=String(!expanded);
+    if(!expanded&&id==='field-hud-toggle')selectFieldTab(fieldTabs[0]);
     const label=name+(expanded?' 접기':' 펼치기');
     button.setAttribute('aria-expanded',String(expanded));
     button.setAttribute('aria-label',label);
@@ -46,6 +68,13 @@ for(const [id,name] of [
   compactHud.addEventListener('change',sync);
   sync();
 }
+
+operationsPanel.addEventListener('close',()=>{
+  if(fieldTabs[2].getAttribute('aria-selected')!=='true')return;
+  const restoreFocus=document.activeElement===document.getElementById('operations-open');
+  selectFieldTab(fieldTabs[0]);
+  if(restoreFocus)fieldTabs[0].focus({preventScroll:true});
+});
 
 function initScreen(){
   document.querySelector('#mission-list').hidden=!laboratory;
