@@ -1677,11 +1677,13 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   }
 }
 #field-overview{
-  display:grid;grid-template-columns:max-content minmax(0,1fr);align-content:start;
-  align-items:center;justify-items:start;gap:4px 6px;
+  display:grid;grid-template-columns:repeat(2,var(--hud-button-size)) minmax(0,1fr);
+  align-content:start;align-items:center;justify-items:start;row-gap:4px;
 }
 .field-hud[data-collapsed="false"] #field-overview #treasury-hud{display:contents}
-.field-hud[data-collapsed="false"] #income-reading{grid-area:1 / 2}
+.field-hud[data-collapsed="false"] .treasury-reading{
+  grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:6px;
+}
 .field-hud[data-collapsed="false"] #find-workshop{grid-area:2 / 1}
 .field-hud[data-collapsed="false"] #field-overview:has(#treasury-hud:not([hidden])) #boosters-open{
   grid-area:2 / 2;
@@ -1731,3 +1733,7 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
     padding:0 2px;font-size:9px;line-height:11px;pointer-events:none;
   }
 }
+
+#display-settings{flex-wrap:wrap}
+#display-settings #fullscreen-toggle{min-height:var(--hud-button-size,38px)}
+#fullscreen-status:not(:empty){flex-basis:100%;color:#e1d8be;font-size:12px}

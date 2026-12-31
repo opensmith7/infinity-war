@@ -27,8 +27,10 @@
     <div id="field-tab-content">
       <section id="field-overview" role="tabpanel" aria-labelledby="field-overview-tab">
         <div class="hud-line console-rail" id="treasury-hud" hidden>
-          <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong></div>
-          <span id="income-reading"></span>
+          <div class="treasury-reading">
+            <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong></div>
+            <span id="income-reading"></span>
+          </div>
           <button id="find-workshop" class="crest-button" type="button" aria-label="생산" title="생산"><span data-glyph="forge"></span></button>
         </div>
         <button id="boosters-open" class="crest-button" type="button" aria-haspopup="dialog" aria-label="부스트팩" title="부스트팩" aria-describedby="booster-count" hidden><span data-glyph="star" aria-hidden="true"></span><strong id="booster-count">0</strong></button>
@@ -282,6 +284,11 @@
         </div>
       </section>
     </section>
+    <div class="manual-settings" id="display-settings">
+      <span>화면 모드</span>
+      <button id="fullscreen-toggle" class="engraved-button" type="button" aria-describedby="fullscreen-status">전체 화면</button>
+      <span id="fullscreen-status" role="status"></span>
+    </div>
     <div class="manual-settings"><label for="battle-speed-setting">교전 연출 속도</label><select id="battle-speed-setting"><option value="0.5">0.5× · 느리게</option><option value="1">1× · 보통</option><option value="2">2× · 빠르게</option></select></div>
     <div class="manual-settings"><label for="sound-volume">효과음 볼륨</label><input id="sound-volume" type="range" min="0" max="100" value="50"><output id="sound-value" for="sound-volume"></output></div>
     <div class="manual-settings"><label for="music-volume">배경음악 볼륨</label><input id="music-volume" type="range" min="0" max="100" value="100"><output id="music-value" for="music-volume"></output></div>

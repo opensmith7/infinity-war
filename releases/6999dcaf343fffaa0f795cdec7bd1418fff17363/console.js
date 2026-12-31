@@ -81,8 +81,33 @@ new MutationObserver(followNewInspectionDetails).observe(inspectionContent.close
 });
 
 
+const fullscreenButton=document.querySelector('#fullscreen-toggle');
+const fullscreenStatus=document.querySelector('#fullscreen-status');
+
+function syncFullscreenSetting(){
+  const active=Boolean(document.fullscreenElement);
+  const supported=document.fullscreenEnabled
+    &&typeof document.documentElement.requestFullscreen==='function'
+    &&typeof document.exitFullscreen==='function';
+  fullscreenButton.textContent=active?'화면 복귀':'전체 화면';
+  fullscreenButton.disabled=!supported&&!active;
+  fullscreenStatus.textContent=fullscreenButton.disabled?'이 브라우저에서는 전체 화면을 사용할 수 없습니다.':'';
+}
+
+document.addEventListener('fullscreenchange',syncFullscreenSetting);
+fullscreenButton.addEventListener('click',async()=>{
+  try{
+    if(document.fullscreenElement)await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  }catch{
+    syncFullscreenSetting();
+    fullscreenStatus.textContent='화면 모드를 전환할 수 없습니다.';
+  }
+});
+
 document.querySelector('#help-open').addEventListener('click',()=>{
   renderCampaignControls();
+  syncFullscreenSetting();
   fieldSound('command');
   fieldManual.showModal();
   fieldManual.scrollTop=0;
