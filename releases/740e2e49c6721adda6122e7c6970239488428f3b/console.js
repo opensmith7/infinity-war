@@ -84,30 +84,33 @@ new MutationObserver(followNewInspectionDetails).observe(inspectionContent.close
 const fullscreenButton=document.querySelector('#fullscreen-toggle');
 const fullscreenStatus=document.querySelector('#fullscreen-status');
 
-function syncFullscreenSetting(){
+function syncFullscreenButton(){
   const active=Boolean(document.fullscreenElement);
   const supported=document.fullscreenEnabled
     &&typeof document.documentElement.requestFullscreen==='function'
     &&typeof document.exitFullscreen==='function';
-  fullscreenButton.textContent=active?'화면 복귀':'전체 화면';
+  const label=active?'화면 복귀':'전체 화면';
+  fullscreenButton.setAttribute('aria-label',label);
+  paintGlyph(fullscreenButton.querySelector('canvas'),active?'restore':'maximize');
   fullscreenButton.disabled=!supported&&!active;
   fullscreenStatus.textContent=fullscreenButton.disabled?'이 브라우저에서는 전체 화면을 사용할 수 없습니다.':'';
+  fullscreenButton.title=fullscreenStatus.textContent||label;
 }
 
-document.addEventListener('fullscreenchange',syncFullscreenSetting);
+syncFullscreenButton();
+document.addEventListener('fullscreenchange',syncFullscreenButton);
 fullscreenButton.addEventListener('click',async()=>{
   try{
     if(document.fullscreenElement)await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   }catch{
-    syncFullscreenSetting();
+    syncFullscreenButton();
     fullscreenStatus.textContent='화면 모드를 전환할 수 없습니다.';
   }
 });
 
 document.querySelector('#help-open').addEventListener('click',()=>{
   renderCampaignControls();
-  syncFullscreenSetting();
   fieldSound('command');
   fieldManual.showModal();
   fieldManual.scrollTop=0;

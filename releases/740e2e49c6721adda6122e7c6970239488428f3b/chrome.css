@@ -41,7 +41,6 @@
 .field-hud #turn{border:0;background:none;padding:0;font-size:11px;color:#dfebdb}
 .field-hud[data-phase="red"] #turn{color:#f3a282}
 .field-hud #treasury-hud{width:max-content;max-width:100%;margin-top:3px;padding:2px 4px;flex-wrap:nowrap;gap:2px}
-.field-hud #treasury-hud strong{font-size:13px}
 .credits-reading{color:#e1c783}
 #income-reading{color:#a5d7a9;font-size:10px}
 .enemy-reading{font-size:10px}
@@ -71,11 +70,12 @@
 .map-bearing{position:absolute;left:7px;top:7px;font-size:9px;color:#e6cf93;text-shadow:1px 1px #081e26;pointer-events:none}
 .camera-hud #map-coordinates{color:#c9d5bb;background:#192f30d9;padding:1px 5px}
 .turn-controls{align-items:end}
-.turn-controls .command-medal{min-width:0;padding:0 0 2px;display:grid;justify-items:center;gap:1px;pointer-events:auto;color:#f6e9bb!important}
+:is(.turn-controls,.camera-hud-stack) .command-medal{min-width:0;padding:0 0 2px;display:grid;justify-items:center;gap:1px;pointer-events:auto;color:#f6e9bb!important}
 .medal-core{position:relative;display:grid;place-items:center;width:73px;height:73px;isolation:isolate;--shell:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%)}
 .medal-core::before{background:conic-gradient(from -30deg,#f0d492,#8d794a 25%,#5a5236 46%,#18282b 62%,#a48c52 82%,#f0d492)}
 .medal-core::after{inset:4px;z-index:-1;background:radial-gradient(ellipse at 46% 28%,#7a6841,#3d3c2b 51%,#152c2e 87%);box-shadow:inset 0 0 0 2px #d3ba7155,inset 0 -6px #14252d}
 .medal-core .glyph{width:35px;height:35px}
+#next-unit-art,#next-workshop-art{width:85%;height:85%;object-fit:contain}
 .command-medal:hover:not(:disabled) .medal-core::after{background:radial-gradient(ellipse at 46% 28%,#ad8e51,#594f35 53%,#203c39 87%)}
 .command-medal:active:not(:disabled) .medal-core::after{inset:6px}
 .command-medal:disabled .medal-core{filter:saturate(.3)}
@@ -159,7 +159,6 @@
   .camera-hud #map-tools .crest-button{width:29px;height:29px;min-width:29px;min-height:29px}
   .field-hud .operation-plaque{font-size:10px;gap:3px}
   .field-hud #turn{font-size:10px}
-  .field-hud #treasury-hud strong{font-size:11px}
   .field-hud #treasury-hud .glyph{width:12px;height:12px}
   #hud-objective{font-size:9px}
   .field-dock{bottom:calc(72px + env(safe-area-inset-bottom));width:min(270px,calc(100vw - 111px))}
@@ -314,7 +313,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .field-hud{max-width:calc(100vw - 212px);padding:3px 12px 2px 6px}
 .field-hud .operation-plaque{font-size:14px;min-height:34px}
 .field-hud #turn{font-size:13px}
-.field-hud #treasury-hud strong{font-size:16px}
 .field-hud .enemy-reading,#income-reading{font-size:12px}
 #hud-objective{font-size:12px;letter-spacing:-.035em}
 .field-hud #challenge-chip{font-size:11px}
@@ -332,7 +330,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   .field-hud{max-width:calc(100vw - 159px);padding:2px 4px}
   .field-hud .operation-plaque{font-size:12px;min-height:30px}
   .field-hud #turn{font-size:11px}
-  .field-hud #treasury-hud strong{font-size:14px}
   .field-hud .enemy-reading,#income-reading{font-size:11px}
   #hud-objective{font-size:10px}
   .field-hud #challenge-chip{font-size:10px}
@@ -763,7 +760,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .field-hud .operation-plaque{padding:0;border:0;color:#f6eddb;font-size:15px}
 .field-hud .hud-reading{min-width:0;padding:0;border:0;gap:5px}
 .field-hud #turn,.field-hud[data-phase="red"] #turn{font-size:14px;font-weight:700;color:#f6eddb}
-.field-hud #treasury-hud strong{font-size:24px;line-height:1.15;color:#fff1c7}
 .field-hud #income-reading{white-space:nowrap;font-size:13px;color:#c4edbe}
 .field-hud .enemy-reading{grid-column:1/-1;font-size:13px}
 .field-hud #enemy-reading-value{display:flex;gap:5px 10px;flex-wrap:wrap;white-space:normal}
@@ -779,7 +775,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   .field-hud .hud-line:first-child{gap:4px;flex-wrap:wrap}
   .field-hud .operation-plaque,.field-hud #turn,.field-hud[data-phase="red"] #turn{font-size:13px}
   .field-hud #turn{white-space:normal}
-  .field-hud #treasury-hud strong{font-size:20px}
   .field-hud .operation-plaque{min-height:40px}
   .field-hud .enemy-reading,.field-hud #hud-objective{font-size:12px}
 }
@@ -850,11 +845,11 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 #status{border-color:#b49a6b;color:var(--command-ink);background:#141e25 var(--command-plate) center/cover}
 
 /* Command seals */
-.turn-controls .command-medal .medal-core::after{
+.command-medal .medal-core::after{
   background:radial-gradient(ellipse at 46% 25%,#b28a485f,#10192155 72%),var(--command-plate) right center/cover;
 }
-.turn-controls .command-medal:hover:not(:disabled) .medal-core::after{filter:brightness(1.28)}
-.turn-controls .medal-caption{
+.command-medal:hover:not(:disabled) .medal-core::after{filter:brightness(1.28)}
+.command-medal .medal-caption{
   padding:3px 8px;color:var(--command-ink);font-size:12px;
   background:var(--command-plate);background-color:#141e25;background-size:cover;background-position:center;
   border-top-color:var(--command-edge);border-radius:0 0 5px 5px;
@@ -868,7 +863,7 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   #unit-inspector .inspection{padding:4px;gap:4px}
   #unit-inspector #selection-name{font-size:14px}
   #unit-inspector .gauge-row b{font-size:11px}
-  .turn-controls .medal-caption{font-size:11px}
+  .command-medal .medal-caption{font-size:11px}
 }
 
 @media(orientation:landscape) and (max-height:450px){
@@ -951,9 +946,8 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .auto-recruit select{min-height:36px;padding:3px 6px;width:100%}
 .auto-recruit p{flex-basis:100%;margin:0;color:#bdd3ca}
 
-.unit-turn-actions{display:grid;grid-template-columns:repeat(2,104px);gap:8px}
-.unit-turn-actions .medal-caption{justify-self:stretch;line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.turn-controls #end.command-medal{margin:0;min-width:0}
+.command-medal .medal-caption{justify-self:stretch;line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.turn-controls #end.command-medal{margin:0;min-width:0;justify-content:stretch}
 #auto-progress[aria-pressed="true"] .medal-core::after{background:radial-gradient(ellipse at 46% 28%,#ae694a,#5c3433 60%,#262e30)}
 
 #flood-warning:not([hidden]) {
@@ -974,11 +968,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   background: #551f1df5;
   border-color: #ff8768;
   color: #fff1cc;
-}
-.field-hud #flood-warning {
-  order: 6;
-  flex: 0 1 auto;
-  clear: both;
 }
 
 /* The lobby shares one frame with distinct player and computer slots. */
@@ -1075,12 +1064,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   50%{transform:translate(7%,-3%);opacity:.23}
 }
 
-#boosters-open {
-  display:inline-flex;align-items:center;justify-content:center;gap:1px;
-  margin:0;pointer-events:auto;
-}
-#boosters-open .glyph{width:13px;height:13px}
-#boosters-open #booster-count{font-size:12px;line-height:1}
 #booster-count, #booster-title-count {
   color: #f7d78b;
   font-variant-numeric: tabular-nums;
@@ -1232,7 +1215,7 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   transform: scale(1.24);
 }
 
-#boosters-open.bonus-ready {
+#boosters-open.bonus-ready .medal-caption {
   color: #ffe6a0;
   text-shadow: 0 0 .6rem #e6bd67;
 }
@@ -1466,7 +1449,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .field-hud #field-hud-toggle{order:3}
 .field-hud[data-collapsed="true"] .enemy-reading,
 .field-hud[data-collapsed="true"] #income-reading,
-.field-hud[data-collapsed="true"] #find-workshop,
 .field-hud[data-collapsed="true"] #faction-strength,
 .field-hud[data-collapsed="true"] #hud-objective,
 .field-hud[data-collapsed="true"] #challenge-hud,
@@ -1474,7 +1456,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .field-hud[data-collapsed="true"] .hud-reading:has(#compact-turn) [data-glyph="clock"]{display:none}
 .field-hud[data-collapsed="true"]{
   display:flex;align-items:center;flex-wrap:nowrap;gap:4px;padding:2px 4px;
-  max-width:calc(100vw - 62px);
 }
 .field-hud[data-collapsed="true"] .field-heading{display:contents}
 .field-hud[data-collapsed="true"] .field-heading .hud-reading{
@@ -1485,21 +1466,24 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 }
 .field-hud[data-collapsed="true"] #compact-phase{overflow:hidden;text-overflow:ellipsis}
 .field-hud[data-collapsed="true"] #treasury-hud{display:flex;width:auto;flex:none;margin:0}
-.field-hud[data-collapsed="true"] #treasury-hud strong{font-size:12px;white-space:nowrap}
-.field-hud[data-collapsed="true"] #boosters-open{flex:none}
 #flood-warning-compact{display:none}
 .field-hud[data-collapsed="true"] #field-hud-toggle{order:7;flex:none}
-.field-hud[data-collapsed="true"] #flood-warning:not([hidden]){
-  flex:none;padding:2px 3px;margin:0;border-width:2px;white-space:nowrap;font-size:11px;
+.field-hud[data-collapsed="true"] + #flood-warning:not([hidden]){
+  padding:2px 5px;border-width:2px;font-size:11px;
 }
-.field-hud[data-collapsed="true"] #flood-warning-full{
+.field-hud[data-collapsed="true"] + #flood-warning-full{
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
 }
-.field-hud[data-collapsed="true"] #flood-warning-compact{display:inline}
+.field-hud[data-collapsed="true"] + #flood-warning-compact{display:inline}
 
+.camera-hud-stack{
+  position:absolute;z-index:2;top:max(7px,env(safe-area-inset-top));
+  right:max(8px,env(safe-area-inset-right));
+  display:grid;justify-items:end;gap:4px;pointer-events:none;
+}
+.camera-hud-stack .camera-hud{position:static}
 .camera-hud #camera-utilities{justify-self:end}
-.camera-hud[data-collapsed="true"] > :not(#camera-utilities),
-.camera-hud[data-collapsed="true"] #camera-utilities > :not(#camera-hud-toggle){display:none}
+.camera-hud[data-collapsed="true"] > :not(#camera-utilities){display:none}
 .camera-hud[data-collapsed="true"]{gap:0}
 
 #unit-inspector[data-collapsed="true"]{
@@ -1537,12 +1521,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   }
   #unit-inspector:not([data-collapsed="true"]) #selection-hud-toggle{grid-row:1/3;align-self:center}
 }
-@media(max-width:420px){
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud{
-    max-width:calc(100vw - 199px);
-  }
-}
-
 @media(orientation:landscape) and (max-height:450px){
   #game-shell:has(.camera-hud[data-collapsed="false"]) .field-dock:has(#unit-inspector[data-collapsed="false"]){
     left:clamp(112px,calc(1080px - 100vw),170px);right:0;margin-inline:auto;
@@ -1556,10 +1534,19 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   gap:clamp(4px,1.2vw,14px);
   align-items:end;
 }
-#game-shell .unit-turn-actions{
-  grid-template-columns:repeat(3,clamp(53px,7.3vw,104px));
+#game-shell{--turn-medal-width:clamp(53px,7.3vw,104px);--turn-medal-gap:8px}
+.unit-turn-actions,.turn-flow-actions{display:grid;gap:var(--turn-medal-gap)}
+.unit-turn-actions{grid-template-columns:repeat(2,var(--turn-medal-width))}
+.turn-flow-actions{grid-template-columns:var(--turn-medal-width)}
+.unit-turn-actions #inspect-toggle{grid-area:1 / 1}
+.unit-turn-actions #next-unit{grid-area:2 / 1}
+.unit-turn-actions #find-workshop{grid-area:2 / 2}
+.camera-medals{display:grid;gap:4px}
+.camera-medals .command-medal{width:var(--turn-medal-width)}
+@media(orientation:landscape) and (max-height:450px){
+  .camera-medals{grid-auto-flow:column}
+  .camera-medals #roster-open{order:-1}
 }
-#game-shell #inspect-toggle.command-medal{align-self:end}
 #unit-summary{
   min-width:0;
   align-self:end;
@@ -1632,66 +1619,85 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 #unit-dialog-name{font-size:15px;font-weight:750;color:#fff1cc}
 #unit-inspector .inspection-content #dismiss-selection{margin-top:5px;min-height:38px}
 @media(max-width:740px),(max-height:450px){
-  #game-shell .unit-turn-actions{grid-template-columns:repeat(3,clamp(44px,14vw,58px));gap:3px}
-  #game-shell .unit-turn-actions .medal-caption{font-size:10px;min-width:0;padding-inline:1px;}
-  #game-shell .unit-turn-actions .medal-core{width:36px;height:36px}
-  #game-shell #end .medal-core{width:50px;height:50px}
-  #game-shell #end .medal-caption{min-width:54px;padding-inline:4px}
+  #game-shell{--turn-medal-width:68px;--turn-medal-gap:3px}
+  #game-shell .command-medal .medal-caption{font-size:10px;min-width:0;padding-inline:2px;line-height:1.2;min-height:22px;align-content:center;}
+  #game-shell .command-medal .medal-core{width:36px;height:36px}
   #unit-summary{font-size:11px;padding:3px 4px;justify-self:stretch}
   #selection-actions,#unit-summary #target-preview{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+}
+@media(orientation:landscape) and (max-height:450px){
+  #game-shell .turn-controls{
+    --turn-side-width:calc(2 * var(--turn-medal-width) + var(--turn-medal-gap));
+    grid-template-columns:var(--turn-side-width) minmax(0,1fr) var(--turn-side-width);
+    padding-inline:max(6px,env(safe-area-inset-left),env(safe-area-inset-right));
+  }
+  .turn-flow-actions{justify-self:end}
+  #unit-summary{box-sizing:border-box;justify-self:center;text-align:center}
+  #selection-brief{justify-content:center}
 }
 @media(max-width:350px){
   #game-shell .turn-controls{gap:3px;padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))}
 }
 
-/* Fixed-size field readout. Warnings stay outside the tab panels. */
+@media(orientation:portrait) and (max-width:740px){
+  #game-shell .turn-controls{
+    --portrait-unit-width:var(--turn-medal-width);
+    --turn-side-width:calc(2 * var(--portrait-unit-width) + var(--turn-medal-gap));
+    grid-template-columns:var(--turn-side-width) minmax(0,1fr) var(--turn-side-width);
+    padding-inline:max(4px,env(safe-area-inset-left),env(safe-area-inset-right));
+  }
+  .unit-turn-actions{grid-template-columns:repeat(2,var(--portrait-unit-width))}
+  .turn-flow-actions{justify-self:end}
+  #unit-summary{box-sizing:border-box;justify-self:center;text-align:center}
+  #selection-brief{justify-content:center}
+}
+@media(orientation:portrait) and (max-width:350px){
+  #game-shell .turn-controls{--portrait-unit-width:54px}
+  #game-shell .unit-turn-actions .medal-caption{font-size:8.5px}
+}
+
+/* The alert follows the readout without changing its height. */
+.field-hud-stack{
+  position:absolute;z-index:2;top:max(7px,env(safe-area-inset-top));
+  left:max(9px,env(safe-area-inset-left));width:max-content;pointer-events:none;
+}
+.field-hud-stack .field-hud{position:static}
+#flood-warning:not([hidden]){
+  max-width:calc(100vw - 222px);box-sizing:border-box;
+}
+#game-shell{--field-tab-font-size:13px}
 .field-hud{width:clamp(238px,24vw,330px)}
 .field-hud .field-heading{min-width:0;flex-wrap:nowrap}
 .field-hud .field-heading .hud-reading{white-space:normal}
 #field-tabs{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #a58a6266}
 #field-tabs button{
   min-width:0;height:var(--hud-button-size);min-height:var(--hud-button-size);padding:4px;color:#ddd4c3;border:0;
-  border-radius:0;background:transparent;box-shadow:none;font-size:13px;font-weight:700;
+  border-radius:0;background:transparent;box-shadow:none;font-size:var(--field-tab-font-size);font-weight:700;
 }
 #field-tabs button[aria-selected="true"]{
   color:#ffe7ad;background:linear-gradient(0deg,#a8743c42,transparent);
   box-shadow:inset 0 -2px #d5ad66;
 }
 #field-tabs button:focus-visible{outline:2px solid #ffe7ad;outline-offset:-3px}
-#field-tab-content{height:100px;min-width:0}
-#field-tab-content [role="tabpanel"]{height:100%;overflow:auto;overscroll-behavior:contain}
-#game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="false"]{
-  top:max(7px,env(safe-area-inset-top));
-  height:var(--expanded-camera-height,auto);box-sizing:border-box;
-  grid-template-rows:var(--hud-button-size) calc(var(--hud-button-size) + 1px) minmax(0,1fr);
+/* Fit the active tab, with internal scrolling only when viewport space runs out. */
+.field-hud[data-collapsed="false"]{
+  display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;max-height:60dvh;
 }
-#game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="false"] #field-tab-content{
-  height:auto;min-height:0;overflow:clip;
-}
-#game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="false"] #field-tab-content [role="tabpanel"]{
+.field-hud :is(.field-heading,#field-tabs){flex-shrink:0}
+#field-tab-content{min-width:0;min-height:0}
+.field-hud[data-collapsed="false"] #field-tab-content{
+  overflow:auto;overscroll-behavior:contain;
   pointer-events:auto;scrollbar-width:thin;touch-action:pan-y;
 }
-@media(max-height:480px){
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="false"] #flood-warning:not([hidden]){
-    margin:0;padding:1px 4px;font-size:11px;
-  }
-}
-#field-overview{
-  display:grid;grid-template-columns:repeat(2,var(--hud-button-size)) minmax(0,1fr);
-  align-content:start;align-items:center;justify-items:start;row-gap:4px;
-}
-.field-hud[data-collapsed="false"] #field-overview #treasury-hud{display:contents}
-.field-hud[data-collapsed="false"] .treasury-reading{
-  grid-column:1/-1;grid-row:1;display:flex;align-items:center;gap:6px;
-}
-.field-hud[data-collapsed="false"] #find-workshop{grid-area:2 / 1}
-.field-hud[data-collapsed="false"] #field-overview:has(#treasury-hud:not([hidden])) #boosters-open{
-  grid-area:2 / 2;
+.treasury-reading{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.field-hud #treasury-hud strong{
+  font-size:var(--field-tab-font-size);line-height:1.15;color:#fff1c7;
+  white-space:nowrap;font-variant-numeric:tabular-nums;
 }
 .field-hud #challenge-chip{min-height:var(--hud-button-size)}
 #field-factions .enemy-reading{margin-top:8px;white-space:normal}
 #field-operation #hud-objective{padding-top:4px}
-.field-hud[data-collapsed="true"]{width:max-content}
+.field-hud[data-collapsed="true"]{width:max-content;max-width:calc(100vw - 222px)}
 .field-hud[data-collapsed="true"] #field-tabs{display:none}
 .field-hud[data-collapsed="true"] #field-tab-content,
 .field-hud[data-collapsed="true"] #field-overview{display:contents}
@@ -1701,16 +1707,13 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 #field-factions #faction-strength,
 #field-factions .enemy-reading{pointer-events:auto}
 @media(max-width:360px){
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud .field-heading{flex-wrap:nowrap}
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud #turn{display:none}
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud #compact-turn{
+  .field-hud .field-heading{flex-wrap:nowrap}
+  .field-hud #turn{display:none}
+  .field-hud #compact-turn{
     display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;
   }
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud .credits-reading{
+  .field-hud .credits-reading{
     flex-wrap:wrap;gap:2px;
-  }
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud #treasury-hud strong{
-    font-size:14px;white-space:nowrap;
   }
 }
 
@@ -1720,20 +1723,11 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 #campaign-settings .panel-actions:not(:has(button:not([hidden]))){display:none}
 
 @media(max-width:420px){
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"]{
+  .field-hud-stack .field-hud{max-width:calc(100vw - 199px)}
+  .field-hud[data-collapsed="true"]{
     gap:2px;padding-inline:2px;
   }
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"] :is(#compact-phase,.credits-reading .glyph){
+  .field-hud[data-collapsed="true"] :is(#compact-phase,.credits-reading .glyph){
     display:none;
   }
 }
-@media(max-width:360px){
-  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"] #flood-warning:not([hidden]){
-    position:absolute;inset:0 0 auto auto;z-index:1;
-    padding:0 2px;font-size:9px;line-height:11px;pointer-events:none;
-  }
-}
-
-#display-settings{flex-wrap:wrap}
-#display-settings #fullscreen-toggle{min-height:var(--hud-button-size,38px)}
-#fullscreen-status:not(:empty){flex-basis:100%;color:#e1d8be;font-size:12px}

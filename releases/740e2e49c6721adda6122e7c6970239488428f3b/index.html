@@ -14,51 +14,58 @@
     </div>
   </div>
   <input id="mission" type="hidden" value="valley">
-  <header class="field-hud" data-hud-panel="status">
-    <div class="hud-line console-rail field-heading">
-      <div class="hud-reading"><span data-glyph="clock" aria-hidden="true"></span><span id="turn"></span><span id="compact-turn"></span><span id="compact-phase"></span></div>
-      <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="field-tabs field-tab-content" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
-    </div>
-    <div id="field-tabs" role="tablist" aria-label="전황 정보">
-      <button id="field-overview-tab" type="button" role="tab" aria-selected="true" aria-controls="field-overview">현황</button>
-      <button id="field-factions-tab" type="button" role="tab" aria-selected="false" aria-controls="field-factions" tabindex="-1">세력</button>
-      <button id="field-operation-tab" type="button" role="tab" aria-selected="false" aria-controls="field-operation" tabindex="-1">작전</button>
-    </div>
-    <div id="field-tab-content">
-      <section id="field-overview" role="tabpanel" aria-labelledby="field-overview-tab">
-        <div class="hud-line console-rail" id="treasury-hud" hidden>
-          <div class="treasury-reading">
-            <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong></div>
-            <span id="income-reading"></span>
+  <div class="field-hud-stack">
+    <header class="field-hud" data-hud-panel="status">
+      <div class="hud-line console-rail field-heading">
+        <div class="hud-reading"><span data-glyph="clock" aria-hidden="true"></span><span id="turn"></span><span id="compact-turn"></span><span id="compact-phase"></span></div>
+        <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="field-tabs field-tab-content" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
+      </div>
+      <div id="field-tabs" role="tablist" aria-label="전황 정보">
+        <button id="field-overview-tab" type="button" role="tab" aria-selected="true" aria-controls="field-overview">현황</button>
+        <button id="field-factions-tab" type="button" role="tab" aria-selected="false" aria-controls="field-factions" tabindex="-1">세력</button>
+        <button id="field-operation-tab" type="button" role="tab" aria-selected="false" aria-controls="field-operation" tabindex="-1">작전</button>
+      </div>
+      <div id="field-tab-content">
+        <section id="field-overview" role="tabpanel" aria-labelledby="field-overview-tab">
+          <div class="hud-line console-rail" id="treasury-hud" hidden>
+            <div class="treasury-reading">
+              <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong></div>
+              <span id="income-reading"></span>
+            </div>
           </div>
-          <button id="find-workshop" class="crest-button" type="button" aria-label="생산" title="생산"><span data-glyph="forge"></span></button>
-        </div>
-        <button id="boosters-open" class="crest-button" type="button" aria-haspopup="dialog" aria-label="부스트팩" title="부스트팩" aria-describedby="booster-count" hidden><span data-glyph="star" aria-hidden="true"></span><strong id="booster-count">0</strong></button>
-      </section>
-      <section id="field-factions" role="tabpanel" aria-labelledby="field-factions-tab" tabindex="0" hidden>
-        <div id="faction-strength" aria-label="진영별 보유 유닛과 생산 한도" role="group"></div>
-        <div class="hud-reading enemy-reading"><span data-glyph="shield"></span><span id="enemy-reading-value"></span><small id="enemy-credit" class="sr-only"></small></div>
-      </section>
-      <section id="field-operation" role="tabpanel" aria-labelledby="field-operation-tab" hidden>
-        <h3 class="operation-plaque"><span data-glyph="crest" aria-hidden="true"></span><span id="hud-mission"></span></h3>
-        <p id="hud-objective"></p>
-        <div class="hud-line" id="challenge-hud" hidden><button id="challenge-chip" class="engraved-button" type="button" title="작전 도전"><span data-glyph="star"></span><span id="chip-label"></span></button></div>
-      </section>
-    </div>
+        </section>
+        <section id="field-factions" role="tabpanel" aria-labelledby="field-factions-tab" tabindex="0" hidden>
+          <div id="faction-strength" aria-label="진영별 보유 유닛과 생산 한도" role="group"></div>
+          <div class="hud-reading enemy-reading"><span data-glyph="shield"></span><span id="enemy-reading-value"></span><small id="enemy-credit" class="sr-only"></small></div>
+        </section>
+        <section id="field-operation" role="tabpanel" aria-labelledby="field-operation-tab" tabindex="0" hidden>
+          <h3 class="operation-plaque"><span data-glyph="crest" aria-hidden="true"></span><span id="hud-mission"></span></h3>
+          <p id="hud-objective"></p>
+          <div class="hud-line" id="challenge-hud" hidden><button id="challenge-chip" class="engraved-button" type="button" title="작전 도전"><span data-glyph="star"></span><span id="chip-label"></span></button></div>
+        </section>
+      </div>
+    </header>
     <p id="flood-warning" role="status" hidden><span id="flood-warning-full"></span><span id="flood-warning-compact" aria-hidden="true"></span></p>
-  </header>
+  </div>
 
-  <div class="camera-hud" data-hud-panel="camera">
-    <div class="utility-buttons" id="camera-utilities">
-      <button id="roster-open" class="crest-button" type="button" aria-label="아군 편성" title="아군 편성"><span data-glyph="roster"></span></button>
-      <button id="pace-toggle" class="crest-button" type="button" aria-label="빠른 진행"><span data-glyph="normal"></span></button>
-      <button id="sound-toggle" class="crest-button" type="button" aria-label="전체 음소거" aria-pressed="false" title="전체 음소거"><span data-glyph="sound"></span></button>
-      <button id="help-open" class="crest-button" aria-haspopup="dialog" aria-controls="field-manual" type="button" aria-label="도움말과 설정" title="도움말과 설정"><span data-glyph="gear"></span></button>
-      <button id="camera-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="roster-open pace-toggle sound-toggle help-open overview-dock map-tools map-coordinates" aria-label="지도와 설정 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
+  <div class="camera-hud-stack">
+    <div class="camera-hud" data-hud-panel="camera">
+      <div class="utility-buttons" id="camera-utilities">
+        <button id="fullscreen-toggle" class="crest-button" type="button" aria-label="전체 화면" aria-describedby="fullscreen-status" title="전체 화면"><span data-glyph="maximize" aria-hidden="true"></span></button>
+        <button id="pace-toggle" class="crest-button" type="button" aria-label="빠른 진행"><span data-glyph="normal"></span></button>
+        <button id="sound-toggle" class="crest-button" type="button" aria-label="전체 음소거" aria-pressed="false" title="전체 음소거"><span data-glyph="sound"></span></button>
+        <button id="help-open" class="crest-button" aria-haspopup="dialog" aria-controls="field-manual" type="button" aria-label="도움말과 설정" title="도움말과 설정"><span data-glyph="gear"></span></button>
+        <button id="camera-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="overview-dock map-tools map-coordinates" aria-label="지도와 설정 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
+      </div>
+      <div id="overview-dock" class="cast-frame"><button id="overview" type="button" aria-label="전체 지도에서 이동" title="전체 지도에서 이동"><canvas width="144" height="104" aria-hidden="true"></canvas></button><span class="map-bearing" aria-hidden="true">N</span></div>
+      <div id="map-tools" class="zoom-controls console-rail"><button id="zoom-out" class="crest-button" type="button" aria-label="지도 축소" title="지도 축소"><span data-glyph="minus"></span></button><output id="zoom-level" aria-label="지도 배율"></output><button id="zoom-in" class="crest-button" type="button" aria-label="지도 확대" title="지도 확대"><span data-glyph="plus"></span></button><button id="locate-unit" class="crest-button" type="button" aria-label="선택 위치" title="선택 위치 · V"><span data-glyph="locate"></span></button></div>
+      <p id="map-coordinates"></p>
     </div>
-    <div id="overview-dock" class="cast-frame"><button id="overview" type="button" aria-label="전체 지도에서 이동" title="전체 지도에서 이동"><canvas width="144" height="104" aria-hidden="true"></canvas></button><span class="map-bearing" aria-hidden="true">N</span></div>
-    <div id="map-tools" class="zoom-controls console-rail"><button id="zoom-out" class="crest-button" type="button" aria-label="지도 축소" title="지도 축소"><span data-glyph="minus"></span></button><output id="zoom-level" aria-label="지도 배율"></output><button id="zoom-in" class="crest-button" type="button" aria-label="지도 확대" title="지도 확대"><span data-glyph="plus"></span></button><button id="locate-unit" class="crest-button" type="button" aria-label="선택 위치" title="선택 위치 · V"><span data-glyph="locate"></span></button></div>
-    <p id="map-coordinates"></p>
+    <div class="camera-medals">
+      <button id="boosters-open" class="command-medal small-medal" type="button" aria-haspopup="dialog" aria-controls="boosters" title="부스트팩" hidden><span class="medal-core" data-glyph="star" aria-hidden="true"></span><span class="medal-caption">부스트팩 <b id="booster-count">0</b></span></button>
+      <button id="roster-open" class="command-medal small-medal" type="button" aria-haspopup="dialog" aria-controls="roster-panel" title="아군 편성"><span class="medal-core" data-glyph="roster" aria-hidden="true"></span><span class="medal-caption">아군 편성</span></button>
+    </div>
+    <span id="fullscreen-status" class="sr-only" role="status"></span>
   </div>
 
   <nav id="context-menu" class="cast-frame" aria-label="선택 명령" hidden>
@@ -71,8 +78,8 @@
   <nav class="turn-controls" aria-label="전장 명령">
     <div class="unit-turn-actions">
       <button id="inspect-toggle" class="command-medal small-medal" type="button" aria-label="선택 세부 정보" title="선택 세부 정보" aria-haspopup="dialog" aria-controls="unit-inspector" disabled><span class="medal-core" data-glyph="inspect" aria-hidden="true"></span><span class="medal-caption">상세</span></button>
-      <button id="auto-progress" class="command-medal small-medal" type="button" aria-pressed="false" title="자동 진행 켜기 또는 정지"><span class="medal-core" data-glyph="next"></span><span class="medal-caption" id="auto-progress-label">자동</span></button>
-      <button id="next-unit" class="command-medal small-medal" type="button" title="다음 아군 · N"><span class="medal-core" data-glyph="next"></span><span class="medal-caption">다음 아군 <b id="ready-count"></b></span></button>
+      <button id="next-unit" class="command-medal small-medal" type="button" title="다음 아군 · N"><span class="medal-core"><canvas id="next-unit-art" width="64" height="64" aria-hidden="true"></canvas></span><span class="medal-caption">다음 아군 <b id="ready-count"></b></span></button>
+      <button id="find-workshop" class="command-medal small-medal" type="button" title="다음 생산 거점의 증원 편성" aria-haspopup="dialog" aria-controls="production"><span class="medal-core"><canvas id="next-workshop-art" width="56" height="64" aria-hidden="true"></canvas></span><span class="medal-caption">다음 증원 <b id="workshop-count">0</b></span></button>
     </div>
     <div id="unit-summary" aria-label="선택 요약">
       <p id="selection-brief" hidden><strong id="selection-name"></strong><span id="selection-health" hidden></span></p>
@@ -81,7 +88,10 @@
       <p id="status" role="status" aria-live="polite"></p>
       <p id="attack-legend" class="sr-only" hidden>지도 숫자 · 주는 피해 / 받는 반격</p>
     </div>
-    <button id="end" class="command-medal end-medal" type="button" title="턴 종료"><span class="medal-core" data-glyph="order"></span><span class="medal-caption">턴 종료</span></button>
+    <div class="turn-flow-actions">
+      <button id="auto-progress" class="command-medal small-medal" type="button" aria-pressed="false" title="자동 진행 켜기 또는 정지"><span class="medal-core" data-glyph="next"></span><span class="medal-caption" id="auto-progress-label">자동</span></button>
+      <button id="end" class="command-medal small-medal" type="button" title="턴 종료"><span class="medal-core" data-glyph="order"></span><span class="medal-caption">턴 종료</span></button>
+    </div>
   </nav>
 </main>
 
@@ -284,11 +294,6 @@
         </div>
       </section>
     </section>
-    <div class="manual-settings" id="display-settings">
-      <span>화면 모드</span>
-      <button id="fullscreen-toggle" class="engraved-button" type="button" aria-describedby="fullscreen-status">전체 화면</button>
-      <span id="fullscreen-status" role="status"></span>
-    </div>
     <div class="manual-settings"><label for="battle-speed-setting">교전 연출 속도</label><select id="battle-speed-setting"><option value="0.5">0.5× · 느리게</option><option value="1">1× · 보통</option><option value="2">2× · 빠르게</option></select></div>
     <div class="manual-settings"><label for="sound-volume">효과음 볼륨</label><input id="sound-volume" type="range" min="0" max="100" value="50"><output id="sound-value" for="sound-volume"></output></div>
     <div class="manual-settings"><label for="music-volume">배경음악 볼륨</label><input id="music-volume" type="range" min="0" max="100" value="100"><output id="music-value" for="music-volume"></output></div>

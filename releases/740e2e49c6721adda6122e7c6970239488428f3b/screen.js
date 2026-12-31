@@ -68,12 +68,6 @@ for(const [id,name] of [
   sync();
 }
 
-const cameraHud=document.querySelector('.camera-hud');
-const fieldHud=document.querySelector('.field-hud');
-new ResizeObserver(([entry])=>{
-  fieldHud.style.setProperty('--expanded-camera-height',entry.borderBoxSize[0].blockSize+'px');
-}).observe(cameraHud,{box:'border-box'});
-
 function initScreen(){
   document.querySelector('#mission-list').hidden=!laboratory;
   document.querySelector('#reset').hidden=!laboratory;

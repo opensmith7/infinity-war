@@ -68,6 +68,8 @@ const autoRecruitStatus=document.querySelector('#auto-recruit-status');
 const repeatRecruit = document.querySelector('#repeat-recruit');
 const creditBalance = document.querySelector('#credit-balance');
 const findWorkshop = document.querySelector('#find-workshop');
+const workshopCount = document.querySelector('#workshop-count');
+const workshopArt = document.querySelector('#next-workshop-art').getContext('2d');
 const tileServices = new Map();
 const propertyStates = new Map();
 const signaturePurchases = new Set();
@@ -421,6 +423,10 @@ function workshopReady(side,tile){
   return workshopOffers(tile).some(([type,cost])=>!recruitStatus(side,tile,cost,type));
 }
 
+function nextWorkshop(choices){
+  return choices.length?choices[(choices.indexOf(cursor)+1)%choices.length]:null;
+}
+
 function renderFactionStrength(){
   document.querySelector('#faction-strength').replaceChildren(...factions.map(side=>{
     const reading=document.createElement('span');
@@ -447,6 +453,12 @@ function renderEconomy(){
   document.querySelector('#supply-forecast').textContent='다음 수입 +'+income('blue')+' G · 지금 생산 가능 '+available.length+'/'+workshops.length+'곳';
   renderSave();
   document.querySelector('#enemy-credit').textContent=factions.slice(1).map(side=>sideNames[side]+' '+(active.includes(side)?treasury[side]+' G · 턴당 +'+income(side)+' G':'탈락')).join(' / ');
+  const choices=available.length?available:workshops;
+  const upcoming=nextWorkshop(choices);
+  workshopCount.textContent=choices.length;
+  workshopArt.clearRect(0,0,workshopArt.canvas.width,workshopArt.canvas.height);
+  if(upcoming)drawLandmark(workshopArt,upcoming);
+  findWorkshop.title=upcoming?'다음 증원 · '+propertyStates.get(upcoming).name:'다음 증원';
   findWorkshop.disabled=!sideCanAct('blue')||!workshops.length;
   const property=propertyStates.get(cursor);
   propertyInfo.textContent=propertyDescription(cursor);
@@ -548,9 +560,9 @@ findWorkshop.addEventListener('click',()=>{
   fieldSound('command');
   const workshops=ownedWorkshops('blue');
   const available=workshops.filter(tile=>workshopReady('blue',tile));
-  const choices=available.length?available:workshops;
-  if(!choices.length)return;
-  cursor=choices[(choices.indexOf(cursor)+1)%choices.length];
+  const upcoming=nextWorkshop(available.length?available:workshops);
+  if(!upcoming)return;
+  cursor=upcoming;
   selected=at(cursor)??null;
   inspecting=true;
   message='선택한 생산 거점의 명령을 확인하세요.';

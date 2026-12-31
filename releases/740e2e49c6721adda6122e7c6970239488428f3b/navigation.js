@@ -8,6 +8,7 @@ const overviewContext = overviewCanvas.getContext('2d');
 const zoomOut = document.querySelector('#zoom-out');
 const zoomIn = document.querySelector('#zoom-in');
 const nextUnit = document.querySelector('#next-unit');
+const nextUnitArt = document.querySelector('#next-unit-art').getContext('2d');
 const locateUnit = document.querySelector('#locate-unit');
 const zoomLevels = [44,58,76,94];
 const theaterZoom = [16,28,44,58,76,94];
@@ -64,12 +65,15 @@ function readyUnits(){
     ||unit.tile.neighbors.some(tile=>supportAction(unit,tile)||canBoard(unit,at(tile))||canClaimLamp(unit,at(tile))));
 }
 
+function nextReadyUnit(ready){
+  return ready[(ready.indexOf(selected)+1)%ready.length];
+}
+
 function selectNext(){
   const ready=readyUnits();
   if(!ready.length||engagement.open)return;
-  const current=ready.indexOf(selected);
   fieldSound('command');
-  selected=ready[(current+1)%ready.length];
+  selected=nextReadyUnit(ready);
   cursor=selected.tile;
   message=types[selected.type].name+' 선택 · 행동 가능한 아군 '+ready.length+'개 부대';
   render(true);
@@ -196,6 +200,9 @@ function paintOverview(){
 function renderNavigation(ready=readyUnits()){
   const available=ready.length;
   nextUnit.disabled=!available;
+  const upcoming=nextReadyUnit(ready);
+  nextUnitArt.clearRect(0,0,nextUnitArt.canvas.width,nextUnitArt.canvas.height);
+  drawUnit(nextUnitArt,upcoming?unitSpriteType(upcoming):'infantry','blue');
   document.querySelector('#ready-count').textContent=available;
   document.querySelector('#zoom-level').textContent=Math.round(cameraLevels()[zoomIndex]/58*100)+'%';
   zoomOut.disabled=zoomIndex===0;
