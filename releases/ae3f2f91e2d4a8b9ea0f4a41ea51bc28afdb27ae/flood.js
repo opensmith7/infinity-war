@@ -127,7 +127,12 @@ function renderFlood(){
   const label=round>=floodStart?'서든 데스 진행 중':'서든 데스 예고';
   const countdown=phase==='done'?'침수 종료':'다음 침수까지 '+(nextFloodTurn()-round)+'턴';
   const text=label+' · '+countdown;
-  if(warning.textContent!==text)warning.textContent=text;
+  const fullWarning=document.querySelector('#flood-warning-full');
+  const compactWarning=document.querySelector('#flood-warning-compact');
+  const compact=phase==='done'?'침수 끝':'침수 '+(nextFloodTurn()-round);
+  if(fullWarning.textContent!==text)fullWarning.textContent=text;
+  if(compactWarning.textContent!==compact)compactWarning.textContent=compact;
+  warning.title=text;
 }
 
 function drawFloodZone(ctx,left,top,right,bottom){

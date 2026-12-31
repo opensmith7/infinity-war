@@ -48,7 +48,7 @@
 #challenge-chip .glyph{width:13px;height:13px}
 #challenge-chip[data-grade="C"]::before{background:#b48068}
 .camera-hud{gap:4px}
-.camera-hud .crest-button{width:38px;height:38px;min-width:38px;min-height:38px}
+.camera-hud .crest-button,.field-hud #field-hud-toggle{width:38px;height:38px;min-width:38px;min-height:38px}
 .camera-hud #map-tools{padding:2px 4px;gap:1px}
 .camera-hud #map-tools .crest-button{width:31px;height:31px;min-width:31px;min-height:31px}
 .camera-hud #map-tools .glyph{width:15px;height:15px}
@@ -145,7 +145,7 @@
 .engagement-footer button#battle-close{background:none;color:#f6e0aa}
 .engagement-footer .engraved-button .glyph{width:15px;height:15px}
 @media(max-width:740px),(max-height:480px){
-  .camera-hud .crest-button{width:34px;height:34px;min-width:34px;min-height:34px}
+  .camera-hud .crest-button,.field-hud #field-hud-toggle{width:34px;height:34px;min-width:34px;min-height:34px}
   .camera-hud #map-tools .crest-button{width:29px;height:29px;min-width:29px;min-height:29px}
   .field-hud .operation-plaque{font-size:10px;gap:3px}
   .field-hud #turn{font-size:10px}
@@ -1458,7 +1458,7 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 
 /* Each corner can fold without changing the map camera or selection. */
 .hud-toggle[aria-expanded="true"] .glyph{transform:rotate(180deg)}
-.field-hud #compact-turn{display:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.field-hud :is(#compact-turn,#compact-phase){display:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .field-hud #field-hud-toggle{order:3}
 .field-hud[data-collapsed="true"] .enemy-reading,
 .field-hud[data-collapsed="true"] #income-reading,
@@ -1469,20 +1469,32 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .field-hud[data-collapsed="true"] #turn,
 .field-hud[data-collapsed="true"] .hud-reading:has(#compact-turn) [data-glyph="clock"]{display:none}
 .field-hud[data-collapsed="true"]{
-  grid-template-columns:auto auto;gap:1px 6px;padding:2px 5px;
-  max-width:calc(100vw - 110px);
+  display:flex;align-items:center;flex-wrap:nowrap;gap:4px;padding:2px 4px;
+  max-width:calc(100vw - 62px);
 }
-.field-hud[data-collapsed="true"] .hud-line:first-child{
-  grid-column:1/-1;flex-wrap:nowrap;justify-content:space-between;gap:4px;
+.field-hud[data-collapsed="true"] .field-heading{display:contents}
+.field-hud[data-collapsed="true"] .field-heading .hud-reading{
+  flex:0 1 auto;min-width:0;gap:3px;overflow:hidden;
 }
-.field-hud[data-collapsed="true"] #compact-turn{display:block;font-size:12px;color:var(--command-ink)}
-.field-hud[data-collapsed="true"] #treasury-hud{display:flex;width:auto;min-width:0;margin:0}
-.field-hud[data-collapsed="true"] #treasury-hud strong{font-size:13px;white-space:nowrap}
+.field-hud[data-collapsed="true"] :is(#compact-turn,#compact-phase){
+  display:block;font-size:12px;color:var(--command-ink);
+}
+.field-hud[data-collapsed="true"] #compact-phase{overflow:hidden;text-overflow:ellipsis}
+.field-hud[data-collapsed="true"] #treasury-hud{display:flex;width:auto;flex:none;margin:0}
+.field-hud[data-collapsed="true"] #treasury-hud strong{font-size:12px;white-space:nowrap}
 .field-hud[data-collapsed="true"] #boosters-open{
-  display:flex;align-items:center;gap:3px;width:auto;min-width:0;justify-self:end;
-  padding:1px 4px;white-space:nowrap;font-size:11px;
+  display:flex;align-items:center;gap:2px;min-width:0;flex:none;
+  min-height:34px;margin:0;padding:1px 5px;white-space:nowrap;font-size:12px;
 }
-.field-hud[data-collapsed="true"] #flood-warning{grid-column:1/-1}
+.field-hud[data-collapsed="true"] #boosters-open .booster-label,#flood-warning-compact{display:none}
+.field-hud[data-collapsed="true"] #field-hud-toggle{order:7;flex:none}
+.field-hud[data-collapsed="true"] #flood-warning:not([hidden]){
+  flex:none;padding:2px 3px;margin:0;border-width:2px;white-space:nowrap;font-size:11px;
+}
+.field-hud[data-collapsed="true"] #flood-warning-full{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+.field-hud[data-collapsed="true"] #flood-warning-compact{display:inline}
 
 .camera-hud #camera-utilities{justify-self:end}
 .camera-hud[data-collapsed="true"] > :not(#camera-utilities),
@@ -1515,7 +1527,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   position:absolute;bottom:0;left:0;
 }
 @media(max-width:740px),(max-height:450px),(pointer:coarse) and (max-width:950px){
-  .field-hud #field-hud-toggle,
   #unit-inspector .inspector-controls .hud-toggle,
   #unit-inspector[data-collapsed="true"] #dismiss-selection{
     min-width:44px;min-height:44px;
@@ -1524,7 +1535,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
     grid-template-columns:repeat(2,auto);
   }
   #unit-inspector:not([data-collapsed="true"]) #selection-hud-toggle{grid-row:1/3;align-self:center}
-  .field-hud[data-collapsed="true"] #boosters-open{min-height:36px}
 }
 @media(max-width:420px){
   #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud{
@@ -1682,3 +1692,24 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 #campaign-settings-title{margin:0 0 6px;font-size:15px;color:#fff1bd}
 #campaign-settings #mission-list:empty,#campaign-settings #save-notice:empty,
 #campaign-settings .panel-actions:not(:has(button:not([hidden]))){display:none}
+
+@media(max-width:420px){
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"]{
+    gap:2px;padding-inline:2px;
+  }
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"] :is(#compact-phase,.credits-reading .glyph){
+    display:none;
+  }
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"]:has(#flood-warning:not([hidden])) #boosters-open{
+    padding-inline:2px;
+  }
+}
+@media(max-width:360px){
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"] #flood-warning:not([hidden]){
+    position:absolute;inset:0 0 auto auto;z-index:1;
+    padding:0 2px;font-size:9px;line-height:11px;pointer-events:none;
+  }
+  #game-shell:has(.camera-hud[data-collapsed="false"]) .field-hud[data-collapsed="true"] #boosters-open{
+    padding-inline:2px;
+  }
+}

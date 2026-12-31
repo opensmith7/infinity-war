@@ -16,7 +16,7 @@
   <input id="mission" type="hidden" value="valley">
   <header class="field-hud" data-hud-panel="status">
     <div class="hud-line console-rail field-heading">
-      <div class="hud-reading"><span data-glyph="clock" aria-hidden="true"></span><span id="turn"></span><span id="compact-turn"></span></div>
+      <div class="hud-reading"><span data-glyph="clock" aria-hidden="true"></span><span id="turn"></span><span id="compact-turn"></span><span id="compact-phase"></span></div>
       <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="field-tabs field-tab-content" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
     </div>
     <div id="field-tabs" role="tablist" aria-label="전황 정보">
@@ -30,7 +30,7 @@
           <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong><span id="income-reading"></span></div>
           <button id="find-workshop" class="crest-button" type="button" aria-label="생산" title="생산"><span data-glyph="forge"></span></button>
         </div>
-        <button id="boosters-open" class="engraved-button" type="button" aria-haspopup="dialog" hidden><span data-glyph="star" aria-hidden="true"></span>부스트팩 <strong id="booster-count">0</strong></button>
+        <button id="boosters-open" class="engraved-button" type="button" aria-haspopup="dialog" aria-label="부스트팩" aria-describedby="booster-count" hidden><span data-glyph="star" aria-hidden="true"></span><span class="booster-label">부스트팩</span> <strong id="booster-count">0</strong></button>
       </section>
       <section id="field-factions" role="tabpanel" aria-labelledby="field-factions-tab" tabindex="0" hidden>
         <div id="faction-strength" aria-label="진영별 보유 유닛과 생산 한도" role="group"></div>
@@ -42,7 +42,7 @@
         <div class="hud-line" id="challenge-hud" hidden><button id="challenge-chip" class="engraved-button" type="button" title="작전 도전"><span data-glyph="star"></span><span id="chip-label"></span></button></div>
       </section>
     </div>
-    <p id="flood-warning" role="status" hidden></p>
+    <p id="flood-warning" role="status" hidden><span id="flood-warning-full"></span><span id="flood-warning-compact" aria-hidden="true"></span></p>
   </header>
 
   <div class="camera-hud" data-hud-panel="camera">
