@@ -157,7 +157,7 @@ body{background:#0d2333}
 #unit-inspector .portrait{width:49px;height:49px}
 #unit-inspector .inspection-name{min-width:0}
 .inspection-name #selection-coordinates{color:var(--muted);font-size:10px}
-#inspect-toggle,#dismiss-selection{align-self:start;min-width:32px;min-height:32px;padding:2px}
+#inspect-toggle{align-self:start;min-width:32px;min-height:32px;padding:2px}
 #status{min-height:0;max-width:100%;width:max-content;background:#102737de;border-left:2px solid #76a8a9;padding:3px 6px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #status:empty,#property-info:empty{display:none}
 #property-info{margin:1px 6px 4px}
@@ -197,7 +197,7 @@ body{background:#0d2333}
   #unit-inspector .inspection{grid-template-columns:39px minmax(0,1fr) auto auto}
   #unit-inspector .portrait{width:39px;height:39px}
   #unit-inspector .inspection-name #unit{display:none}
-  #inspect-toggle,#dismiss-selection{min-width:32px;min-height:39px}
+  #inspect-toggle{min-width:32px;min-height:39px}
   #unit-inspector #selection-name{font-size:12px}
 }
 @media(max-height:450px){

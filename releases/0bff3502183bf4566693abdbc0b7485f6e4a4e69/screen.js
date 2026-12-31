@@ -143,7 +143,6 @@ function dismissSelection(){
   orbitalAim=null;
   render(true);
 }
-document.querySelector('#dismiss-selection').addEventListener('click',dismissSelection);
 quickAction.addEventListener('click',()=>{
   if(selected?.tile!==cursor)return;
   if(captureStatus(selected))capture(selected);

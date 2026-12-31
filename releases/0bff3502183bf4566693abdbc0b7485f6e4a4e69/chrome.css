@@ -1512,8 +1512,7 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   position:absolute;bottom:0;left:0;
 }
 @media(max-width:740px),(max-height:450px),(pointer:coarse) and (max-width:950px){
-  #unit-inspector .inspector-controls .hud-toggle,
-  #unit-inspector[data-collapsed="true"] #dismiss-selection{
+  #unit-inspector .inspector-controls .hud-toggle{
     min-width:44px;min-height:44px;
   }
   #unit-inspector:not([data-collapsed="true"]) .inspector-controls{
@@ -1617,7 +1616,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 #unit-inspector.unit-detail-panel #inspection-detail,
 #unit-inspector.unit-detail-panel #property-info:not(:empty){margin:4px 0;padding:4px 0;background:none}
 #unit-dialog-name{font-size:15px;font-weight:750;color:#fff1cc}
-#unit-inspector .inspection-content #dismiss-selection{margin-top:5px;min-height:38px}
 @media(max-width:740px),(max-height:450px){
   #game-shell{--turn-medal-width:68px;--turn-medal-gap:3px}
   #game-shell .command-medal .medal-caption{font-size:10px;min-width:0;padding-inline:2px;line-height:1.2;min-height:22px;align-content:center;}
