@@ -48,35 +48,6 @@
     </figure>
   </div>
 
-  <div class="field-dock">
-    <aside id="unit-inspector" class="cast-frame" data-hud-panel="selection" hidden aria-label="선택 정보">
-      <div class="inspection">
-        <div class="portrait" id="selection-portrait"><canvas id="unit-portrait" width="256" height="256" aria-hidden="true"></canvas></div>
-        <div class="inspection-name">
-          <div class="name-ribbon"><canvas id="selection-rank" width="64" height="52" role="img" hidden></canvas><h2 id="selection-name"></h2><span id="selection-coordinates"></span></div>
-          <div id="gauge-readings">
-            <div class="gauge-row"><span data-glyph="health" class="gauge-symbol"></span><span class="segment-track" id="strength-track" aria-hidden="true"></span><b id="strength-value" aria-hidden="true"></b></div>
-            <div class="gauge-row" id="action-readout"><span data-glyph="bolt" class="gauge-symbol"></span><div class="action-track" id="action-track" role="meter" aria-label="남은 행동" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"><i></i><i></i></div><b id="action-value" aria-hidden="true"></b></div>
-          </div>
-          <meter id="unit-health" class="sr-only" min="0" max="10" aria-label="유닛 체력" hidden></meter><p id="unit" class="sr-only"></p>
-        </div>
-        <div class="inspector-controls"><button id="selection-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="selection-portrait selection-coordinates inspection-content" aria-label="선택 정보 접기"><span data-glyph="chevron" aria-hidden="true"></span></button><button id="inspect-toggle" class="crest-button" type="button" aria-label="선택 세부 정보" title="선택 세부 정보" aria-controls="inspection-detail" aria-expanded="false"><span data-glyph="inspect"></span></button><button id="dismiss-selection" class="crest-button" type="button" aria-label="선택 해제" title="선택 해제"><span data-glyph="close"></span></button></div>
-      </div>
-      <div class="inspection-content" id="inspection-content">
-        <div id="inspection-detail" hidden>
-          <dl id="unit-stats" class="unit-stats"></dl>
-          <button id="inspect-equipment" class="engraved-button" type="button" hidden></button>
-          <label id="unit-squad-setting" class="squad-setting" hidden>소속 부대 <select id="unit-squad"></select></label>
-          <p id="attack-profile" hidden></p><p id="unit-role" hidden></p>
-          <button id="disband-open" class="engraved-button" type="button" hidden>유닛 제거</button>
-        </div>
-        <p id="attack-legend" hidden>지도 숫자 · 주는 피해 / 받는 반격</p>
-        <p id="target-preview" hidden></p><p id="property-info"></p>
-      </div>
-    </aside>
-    <p id="status" role="status" aria-live="polite"></p>
-  </div>
-
   <nav id="context-menu" class="cast-frame" aria-label="선택 명령" hidden>
     <button id="context-attack" class="engraved-button" type="button" hidden><span data-glyph="bolt" aria-hidden="true"></span><span>공격</span></button>
     <button id="context-ability" class="engraved-button" type="button" hidden><span data-glyph="health" aria-hidden="true"></span><span id="context-ability-label"></span></button>
@@ -86,8 +57,16 @@
   </nav>
   <nav class="turn-controls" aria-label="전장 명령">
     <div class="unit-turn-actions">
+      <button id="inspect-toggle" class="command-medal small-medal" type="button" aria-label="선택 세부 정보" title="선택 세부 정보" aria-haspopup="dialog" aria-controls="unit-inspector" disabled><span class="medal-core" data-glyph="inspect" aria-hidden="true"></span><span class="medal-caption">상세</span></button>
       <button id="auto-progress" class="command-medal small-medal" type="button" aria-pressed="false" title="자동 진행 켜기 또는 정지"><span class="medal-core" data-glyph="next"></span><span class="medal-caption" id="auto-progress-label">자동</span></button>
       <button id="next-unit" class="command-medal small-medal" type="button" title="다음 아군 · N"><span class="medal-core" data-glyph="next"></span><span class="medal-caption">다음 아군 <b id="ready-count"></b></span></button>
+    </div>
+    <div id="unit-summary" aria-label="선택 요약">
+      <p id="selection-brief" hidden><strong id="selection-name"></strong><span id="selection-health" hidden></span></p>
+      <p id="selection-actions" hidden></p>
+      <p id="target-preview" hidden></p>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p id="attack-legend" class="sr-only" hidden>지도 숫자 · 주는 피해 / 받는 반격</p>
     </div>
     <button id="end" class="command-medal end-medal" type="button" title="턴 종료"><span class="medal-core" data-glyph="order"></span><span class="medal-caption">턴 종료</span></button>
   </nav>
@@ -155,6 +134,36 @@
         <button id="return-title" class="engraved-button" type="button"><span data-glyph="crest"></span><span>타이틀로</span></button>
       </div>
     </section>
+  </div>
+</dialog>
+<dialog id="unit-inspector" class="game-panel unit-detail-panel" aria-labelledby="unit-detail-title">
+  <header class="console-heading">
+    <h2 id="unit-detail-title"><span data-glyph="inspect" aria-hidden="true"></span>선택 세부 정보</h2>
+    <form method="dialog"><button class="crest-button" type="submit" aria-label="선택 세부 정보 닫기" title="닫기" autofocus><span data-glyph="close" aria-hidden="true"></span></button></form>
+  </header>
+  <div class="unit-detail-body">
+      <div class="inspection">
+        <div class="portrait" id="selection-portrait"><canvas id="unit-portrait" width="256" height="256" aria-hidden="true"></canvas></div>
+        <div class="inspection-name">
+          <div class="name-ribbon"><canvas id="selection-rank" width="64" height="52" role="img" hidden></canvas><span id="unit-dialog-name"></span><span id="selection-coordinates"></span></div>
+          <div id="gauge-readings">
+            <div class="gauge-row"><span data-glyph="health" class="gauge-symbol"></span><span class="segment-track" id="strength-track" aria-hidden="true"></span><b id="strength-value" aria-hidden="true"></b></div>
+            <div class="gauge-row" id="action-readout"><span data-glyph="bolt" class="gauge-symbol"></span><div class="action-track" id="action-track" role="meter" aria-label="남은 행동" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"><i></i><i></i></div><b id="action-value" aria-hidden="true"></b></div>
+          </div>
+          <meter id="unit-health" class="sr-only" min="0" max="10" aria-label="유닛 체력" hidden></meter><p id="unit" class="sr-only"></p>
+        </div>
+      </div>
+      <div class="inspection-content" id="inspection-content">
+        <div id="inspection-detail">
+          <dl id="unit-stats" class="unit-stats"></dl>
+          <button id="inspect-equipment" class="engraved-button" type="button" hidden></button>
+          <label id="unit-squad-setting" class="squad-setting" hidden>소속 부대 <select id="unit-squad"></select></label>
+          <p id="attack-profile" hidden></p><p id="unit-role" hidden></p>
+          <button id="disband-open" class="engraved-button" type="button" hidden>유닛 제거</button>
+        </div>
+        <p id="property-info"></p>
+        <button id="dismiss-selection" class="engraved-button" type="button">선택 해제</button>
+      </div>
   </div>
 </dialog>
 <dialog id="disband-panel" class="game-panel" aria-labelledby="disband-title" aria-describedby="disband-note">

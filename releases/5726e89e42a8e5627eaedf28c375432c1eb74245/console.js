@@ -41,6 +41,9 @@ function renderSelectedUnitArt(unit){
 }
 const selectionRank=document.querySelector('#selection-rank');
 const selectionName=document.querySelector('#selection-name');
+const selectionBrief=document.querySelector('#selection-brief');
+const selectionHealth=document.querySelector('#selection-health');
+const selectionActions=document.querySelector('#selection-actions');
 const selectionCoordinates=document.querySelector('#selection-coordinates');
 const unitHealth=document.querySelector('#unit-health');
 const recentEvents=document.querySelector('#recent-events');
@@ -73,7 +76,7 @@ function followNewInspectionDetails(){
   visibleInspectionDetails=details;
 }
 
-new MutationObserver(followNewInspectionDetails).observe(inspectionContent.closest('aside'),{
+new MutationObserver(followNewInspectionDetails).observe(inspectionContent.closest('dialog'),{
   subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']
 });
 
@@ -210,6 +213,25 @@ function renderConsole(ready,inspected){
   selectionCoordinates.textContent=inspected&&inspected.side!=='blue'?unitFactionName(inspected)
     :(tile.y+1)+'행 '+(tile.x+1)+'열';
   selectionName.textContent=inspected?unitDisplayName(inspected):fieldGear.has(tile)?equipment[fieldGear.get(tile)].name:tile===treasureTile?'보물 상자':property?.name??terrain[tile.key][0];
+  document.querySelector('#unit-dialog-name').textContent=selectionName.textContent;
+  selectionBrief.hidden=phase!=='blue'||(!inspected&&!inspecting);
+  selectionHealth.hidden=!inspected;
+  selectionHealth.textContent=inspected?inspected.hp+'/'+maxHealth(inspected):'';
+  selectionActions.hidden=true;
+  if(inspected&&!selectionBrief.hidden){
+    const wait=orbitalWait(inspected.side);
+    const state=unitParalyzed(inspected)?'궤도 마비'
+      :isLamp(inspected)?'램프 상태'
+      :(inspected.readyTurn??0)>round?'재장전 중'
+      :inspected.side==='blue'?[!inspected.moved&&'이동',!inspected.fired&&'공격·지원'].filter(Boolean).join(' · '):'';
+    const additional=inspected.side==='blue'
+      ?[inspected.cargo&&'탑승 '+unitDisplayName(inspected.cargo),
+        inspected.type==='zherkan'&&wait>0&&'위성 '+wait+'턴',
+        inspected.type==='deity'&&'소환 '+deitySummonCount(inspected.side)+'/'+deitySummonLimit+'기'].filter(Boolean):[];
+    const actionText=state||(inspected.side==='blue'?'행동 완료':unitFactionName(inspected));
+    selectionActions.textContent=[actionText,...additional].filter(Boolean).join(' · ');
+    selectionActions.hidden=!selectionActions.textContent;
+  }
   selectionRank.hidden=!inspected;
   if(inspected){
     const label=rankName(inspected);

@@ -1548,3 +1548,78 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
     left:clamp(112px,calc(1080px - 100vw),170px);right:0;margin-inline:auto;
   }
 }
+
+/* The selection readout occupies the space between the command seals. */
+#game-shell .turn-controls{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:clamp(4px,1.2vw,14px);
+  align-items:end;
+}
+#game-shell .unit-turn-actions{
+  grid-template-columns:repeat(3,clamp(53px,7.3vw,104px));
+}
+#game-shell #inspect-toggle.command-medal{align-self:end}
+#unit-summary{
+  min-width:0;
+  align-self:end;
+  justify-self:center;
+  width:max-content;
+  max-width:min(100%,440px);
+  padding:4px 8px;
+  border-bottom:1px solid #b79a65;
+  background:linear-gradient(90deg,#17262eee,#101e27eb);
+  color:#efe9d9;
+  font:13px/1.35 system-ui,sans-serif;
+}
+#unit-summary:has(> :not([hidden],:empty)){display:block}
+#unit-summary:not(:has(> :not([hidden],:empty))){visibility:hidden}
+#selection-brief{display:flex;align-items:baseline;gap:6px;color:#fff0cb}
+#selection-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#selection-health{color:#d7f4c5;font-weight:750;font-variant-numeric:tabular-nums}
+#selection-actions,#unit-summary #target-preview,#unit-summary #status{
+  width:auto;max-width:100%;margin:0;padding:0;border:0;background:none;
+  font-size:inherit;line-height:inherit;text-overflow:ellipsis;overflow:hidden;
+  white-space:nowrap;
+}
+#selection-actions{color:#bfddd1}
+#unit-summary #target-preview{color:#ffe8ac}
+#unit-summary #status{color:#c4cdc9}
+#unit-summary :is(#selection-brief,#target-preview):not([hidden]) ~ #status{
+  position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;
+}
+
+#unit-inspector.unit-detail-panel{
+  position:fixed;inset:max(10dvh,env(safe-area-inset-top)) auto auto 50%;
+  transform:translateX(-50%);margin:0;
+  width:min(465px,calc(100% - 24px));max-height:72dvh;
+  border:1px solid #ae925d;
+  background:#141e25 url("media/command-plate.webp") center/cover;
+  box-shadow:0 10px 25px #070b10b8;overflow:hidden;
+}
+#unit-inspector.unit-detail-panel[open]{display:flex;flex-direction:column}
+#unit-inspector.unit-detail-panel::backdrop{background:#07162338}
+#unit-inspector.unit-detail-panel .console-heading{flex:0 0 auto}
+#unit-inspector.unit-detail-panel .console-heading h2{font-size:15px}
+#unit-inspector.unit-detail-panel .console-heading button{min-width:44px;min-height:44px}
+#unit-inspector .unit-detail-body{
+  display:flex;flex-direction:column;min-height:0;padding:8px;
+}
+#unit-inspector.unit-detail-panel .inspection{flex:0 0 auto}
+#unit-inspector .unit-detail-body .inspection-content{padding:5px;overflow:auto}
+#unit-inspector.unit-detail-panel #inspection-detail,
+#unit-inspector.unit-detail-panel #property-info:not(:empty){margin:4px 0;padding:4px 0;background:none}
+#unit-dialog-name{font-size:15px;font-weight:750;color:#fff1cc}
+#unit-inspector .inspection-content #dismiss-selection{margin-top:5px;min-height:38px}
+@media(max-width:740px),(max-height:450px){
+  #game-shell .unit-turn-actions{grid-template-columns:repeat(3,clamp(44px,14vw,58px));gap:3px}
+  #game-shell .unit-turn-actions .medal-caption{font-size:10px;min-width:0;padding-inline:1px;}
+  #game-shell .unit-turn-actions .medal-core{width:36px;height:36px}
+  #game-shell #end .medal-core{width:50px;height:50px}
+  #game-shell #end .medal-caption{min-width:54px;padding-inline:4px}
+  #unit-summary{font-size:11px;padding:3px 4px;justify-self:stretch}
+  #selection-actions,#unit-summary #target-preview{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+}
+@media(max-width:350px){
+  #game-shell .turn-controls{gap:3px;padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))}
+}

@@ -6,7 +6,6 @@ const rosterPanel=document.querySelector('#roster-panel');
 const productionPanel=document.querySelector('#production');
 const challengeDossier=document.querySelector('#challenge-dossier');
 const unitInspector=document.querySelector('#unit-inspector');
-const inspectionDetail=document.querySelector('#inspection-detail');
 const inspectToggle=document.querySelector('#inspect-toggle');
 const contextMenu=document.querySelector('#context-menu');
 const contextAllies=document.querySelector('#context-allies');
@@ -22,11 +21,10 @@ const missionTitles={
   fleet:['04','너울 군도'],strategy:['05','황금 분지'],highlands:['06','안개 고원']
 };
 let inspecting=false;
-let detailsExpanded=false;
 
 const compactHud=matchMedia('(max-width:740px), (max-height:450px), (pointer:coarse) and (max-width:950px)');
 for(const [id,name] of [
-  ['field-hud-toggle','전황'],['camera-hud-toggle','지도와 설정'],['selection-hud-toggle','선택 정보']
+  ['field-hud-toggle','전황'],['camera-hud-toggle','지도와 설정']
 ]){
   const button=document.getElementById(id);
   const panel=button.closest('[data-hud-panel]');
@@ -83,10 +81,7 @@ function initScreen(){
 
 function resetScreen(){
   inspecting=false;
-  detailsExpanded=false;
-  inspectToggle.setAttribute('aria-expanded','false');
-  inspectionDetail.hidden=true;
-  for(const dialog of [operationsPanel,rosterPanel,productionPanel,challengeDossier,fieldManual,campaignOutcome,squadPanel])dialog.close();
+  for(const dialog of [operationsPanel,rosterPanel,productionPanel,challengeDossier,fieldManual,campaignOutcome,squadPanel,unitInspector])dialog.close();
   document.querySelector('#hud-mission').textContent=mission.value==='random'?topologyNames[missions.random.topology]:missionTitles[mission.value][1];
   for(const button of document.querySelectorAll('#mission-list button')){
     button.setAttribute('aria-pressed',String(button.dataset.mission===mission.value));
@@ -123,9 +118,9 @@ document.querySelector('#roster-open').addEventListener('click',()=>openGamePane
 contextProduction.addEventListener('click',()=>openGamePanel(productionPanel));
 
 inspectToggle.addEventListener('click',()=>{
-  detailsExpanded=!detailsExpanded;
-  inspectionDetail.hidden=!detailsExpanded;
-  inspectToggle.setAttribute('aria-expanded',String(detailsExpanded));
+  if(inspectToggle.disabled)return;
+  document.querySelector('#inspection-content').scrollTop=0;
+  openGamePanel(unitInspector);
 });
 function dismissSelection(){
   inspecting=false;
@@ -197,8 +192,9 @@ function positionContextMenu(){
 }
 
 function renderContext(){
-  unitInspector.hidden=phase!=='blue'||(!selected&&!inspecting);
   const open=phase==='blue'&&(!!selected||inspecting);
+  inspectToggle.disabled=!open||turnRunning||autoProgress;
+  if(inspectToggle.disabled&&unitInspector.open)unitInspector.close();
   if(aimingOrbital()){
     contextProduction.hidden=quickAction.hidden=contextAttack.hidden=contextAllies.hidden=true;
     contextMenu.hidden=contextAbility.hidden=false;
