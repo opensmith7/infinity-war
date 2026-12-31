@@ -1528,14 +1528,19 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 
 /* The selection readout occupies the space between the command seals. */
 #game-shell .turn-controls{
+  --turn-unit-width:var(--turn-medal-width);
+  --turn-unit-row-width:calc(2 * var(--turn-unit-width) + var(--turn-medal-gap));
+  --turn-column-gap:clamp(4px,1.2vw,14px);
   display:grid;
-  grid-template-columns:auto minmax(0,1fr) auto;
-  gap:clamp(4px,1.2vw,14px);
+  container-type:inline-size;
+  grid-template-columns:var(--turn-unit-row-width) minmax(0,1fr) var(--turn-medal-width);
+  gap:var(--turn-column-gap);
   align-items:end;
+  padding-inline:max(6px,env(safe-area-inset-left),env(safe-area-inset-right));
 }
 #game-shell{--turn-medal-width:clamp(53px,7.3vw,104px);--turn-medal-gap:8px}
 .unit-turn-actions,.turn-flow-actions{display:grid;gap:var(--turn-medal-gap)}
-.unit-turn-actions{grid-template-columns:repeat(2,var(--turn-medal-width))}
+.unit-turn-actions{grid-template-columns:repeat(2,var(--turn-unit-width))}
 .turn-flow-actions{grid-template-columns:var(--turn-medal-width)}
 .unit-turn-actions #inspect-toggle{grid-area:1 / 1}
 .unit-turn-actions #next-unit{grid-area:2 / 1}
@@ -1547,11 +1552,17 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   .camera-medals #roster-open{order:-1}
 }
 #unit-summary{
+  --center-shift:calc((var(--turn-medal-width) - var(--turn-unit-row-width)) / 2);
+  --summary-space:calc(100cqi - var(--turn-unit-row-width) - var(--turn-medal-width) - 2 * var(--turn-column-gap));
   min-width:0;
   align-self:end;
   justify-self:center;
   width:max-content;
-  max-width:min(100%,440px);
+  max-width:100%;
+  box-sizing:border-box;
+  text-align:center;
+  /* Center short text on the screen and stop at the left command group as it grows. */
+  translate:max(var(--center-shift),calc((100% - var(--summary-space)) / 2)) 0;
   padding:4px 8px;
   border-bottom:1px solid #b79a65;
   background:linear-gradient(90deg,#17262eee,#101e27eb);
@@ -1560,7 +1571,7 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 }
 #unit-summary:has(> :not([hidden],:empty)){display:block}
 #unit-summary:not(:has(> :not([hidden],:empty))){visibility:hidden}
-#selection-brief{display:flex;align-items:baseline;gap:6px;color:#fff0cb}
+#selection-brief{display:flex;justify-content:center;align-items:baseline;gap:6px;color:#fff0cb}
 #selection-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #selection-health{color:#d7f4c5;font-weight:750;font-variant-numeric:tabular-nums}
 #selection-actions,#unit-summary #target-preview,#unit-summary #status{
@@ -1620,37 +1631,19 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   #game-shell{--turn-medal-width:68px;--turn-medal-gap:3px}
   #game-shell .command-medal .medal-caption{font-size:10px;min-width:0;padding-inline:2px;line-height:1.2;min-height:22px;align-content:center;}
   #game-shell .command-medal .medal-core{width:36px;height:36px}
-  #unit-summary{font-size:11px;padding:3px 4px;justify-self:stretch}
+  #unit-summary{font-size:11px;padding:3px 4px}
   #selection-actions,#unit-summary #target-preview{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 }
-@media(orientation:landscape) and (max-height:450px){
-  #game-shell .turn-controls{
-    --turn-side-width:calc(2 * var(--turn-medal-width) + var(--turn-medal-gap));
-    grid-template-columns:var(--turn-side-width) minmax(0,1fr) var(--turn-side-width);
-    padding-inline:max(6px,env(safe-area-inset-left),env(safe-area-inset-right));
-  }
-  .turn-flow-actions{justify-self:end}
-  #unit-summary{box-sizing:border-box;justify-self:center;text-align:center}
-  #selection-brief{justify-content:center}
+@media(orientation:portrait) and (max-width:740px){
+  #game-shell .turn-controls{--turn-column-gap:3px}
 }
 @media(max-width:350px){
-  #game-shell .turn-controls{gap:3px;padding-inline:max(4px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))}
-}
-
-@media(orientation:portrait) and (max-width:740px){
   #game-shell .turn-controls{
-    --portrait-unit-width:var(--turn-medal-width);
-    --turn-side-width:calc(2 * var(--portrait-unit-width) + var(--turn-medal-gap));
-    grid-template-columns:var(--turn-side-width) minmax(0,1fr) var(--turn-side-width);
     padding-inline:max(4px,env(safe-area-inset-left),env(safe-area-inset-right));
   }
-  .unit-turn-actions{grid-template-columns:repeat(2,var(--portrait-unit-width))}
-  .turn-flow-actions{justify-self:end}
-  #unit-summary{box-sizing:border-box;justify-self:center;text-align:center}
-  #selection-brief{justify-content:center}
 }
 @media(orientation:portrait) and (max-width:350px){
-  #game-shell .turn-controls{--portrait-unit-width:54px}
+  #game-shell .turn-controls{--turn-unit-width:54px}
   #game-shell .unit-turn-actions .medal-caption{font-size:8.5px}
 }
 
