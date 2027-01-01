@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ko" data-booting>
+<head><meta name="infinity-war-version" content="70e66c029fd32b6df4efec822ecfdf3b39449f82"><meta name="infinity-war-release-date" content="270101">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html[data-booting] #game-shell{visibility:hidden}</style>
+<title>인피니티워 · Infinity War</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="chrome.css"><script src="field-art-data.js" defer></script><script src="interface-art.js" defer></script><script src="unit-illustrations.js" defer></script><script src="unit-art.js" defer></script><script src="sound.js" defer></script><script src="music.js" defer></script><script src="pace.js" defer></script><script src="battle.js" defer></script><script src="battle-effects.js" defer></script><script src="economy.js" defer></script><script src="navigation.js" defer></script><script src="save.js" defer></script><script src="generation.js" defer></script><script src="campaign.js" defer></script><script src="challenge.js" defer></script><script src="landscape.js" defer></script><script src="influence.js" defer></script><script src="field-renderer.js" defer></script><script src="field-input.js" defer></script><script src="console.js" defer></script><script src="screen.js" defer></script><script src="squads.js" defer></script><script src="equipment.js" defer></script><script src="equipment-visuals.js" defer></script><script src="flood.js" defer></script><script src="boosters.js" defer></script><script src="orbit.js" defer></script><script src="game.js" defer></script>
+</head>
+<body>
+<main id="game-shell">
+  <div class="battle" aria-label="전장">
+    <div class="board-shell">
+      <div class="board" id="board-viewport"><div id="camera-bed"><div id="map" role="group" aria-label="육각형 전장"></div></div></div>
+      <canvas id="tactical-canvas" aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <input id="mission" type="hidden" value="valley">
+  <div class="field-hud-stack">
+    <header class="field-hud" data-hud-panel="status">
+      <div class="hud-line console-rail field-heading">
+        <div class="hud-reading"><span data-glyph="clock" aria-hidden="true"></span><span id="turn"></span><span id="compact-turn"></span><span id="compact-phase"></span></div>
+        <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="field-tabs field-tab-content" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
+      </div>
+      <div id="field-tabs" role="tablist" aria-label="전황 정보">
+        <button id="field-overview-tab" type="button" role="tab" aria-selected="true" aria-controls="field-overview">현황</button>
+        <button id="field-factions-tab" type="button" role="tab" aria-selected="false" aria-controls="field-factions" tabindex="-1">세력</button>
+        <button id="field-operation-tab" type="button" role="tab" aria-selected="false" aria-controls="field-operation" tabindex="-1">작전</button>
+      </div>
+      <div id="field-tab-content">
+        <section id="field-overview" role="tabpanel" aria-labelledby="field-overview-tab">
+          <div class="hud-line console-rail" id="treasury-hud" hidden>
+            <div class="treasury-reading">
+              <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong></div>
+              <span id="income-reading"></span>
+            </div>
+          </div>
+        </section>
+        <section id="field-factions" role="tabpanel" aria-labelledby="field-factions-tab" tabindex="0" hidden>
+          <div id="faction-strength" aria-label="진영별 보유 유닛과 생산 한도" role="group"></div>
+          <div class="hud-reading enemy-reading"><span data-glyph="shield"></span><span id="enemy-reading-value"></span><small id="enemy-credit" class="sr-only"></small></div>
+        </section>
+        <section id="field-operation" role="tabpanel" aria-labelledby="field-operation-tab" tabindex="0" hidden>
+          <h3 class="operation-plaque"><span data-glyph="crest" aria-hidden="true"></span><span id="hud-mission"></span></h3>
+          <p id="hud-objective"></p>
+          <div class="hud-line" id="challenge-hud" hidden><button id="challenge-chip" class="engraved-button" type="button" title="작전 도전"><span data-glyph="star"></span><span id="chip-label"></span></button></div>
+        </section>
+      </div>
+    </header>
+    <p id="flood-warning" role="status" hidden><span id="flood-warning-full"></span><span id="flood-warning-compact" aria-hidden="true"></span></p>
+  </div>
+
+  <div class="camera-hud-stack">
+    <div class="camera-hud" data-hud-panel="camera">
+      <div class="utility-buttons" id="camera-utilities">
+        <button id="fullscreen-toggle" class="crest-button" type="button" aria-label="전체 화면" aria-describedby="fullscreen-status" title="전체 화면"><span data-glyph="maximize" aria-hidden="true"></span></button>
+        <button id="pace-toggle" class="crest-button" type="button" aria-label="빠른 진행"><span data-glyph="normal"></span></button>
+        <button id="sound-toggle" class="crest-button" type="button" aria-label="전체 음소거" aria-pressed="false" title="전체 음소거"><span data-glyph="sound"></span></button>
+        <button id="help-open" class="crest-button" aria-haspopup="dialog" aria-controls="field-manual" type="button" aria-label="도움말과 설정" title="도움말과 설정"><span data-glyph="gear"></span></button>
+        <button id="camera-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="overview-dock map-tools map-coordinates" aria-label="지도와 설정 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
+      </div>
+      <div id="overview-dock" class="cast-frame"><button id="overview" type="button" aria-label="전체 지도에서 이동" title="전체 지도에서 이동"><canvas width="144" height="104" aria-hidden="true"></canvas></button><span class="map-bearing" aria-hidden="true">N</span></div>
+      <div id="map-tools" class="zoom-controls console-rail"><button id="zoom-out" class="crest-button" type="button" aria-label="지도 축소" title="지도 축소"><span data-glyph="minus"></span></button><output id="zoom-level" aria-label="지도 배율"></output><button id="zoom-in" class="crest-button" type="button" aria-label="지도 확대" title="지도 확대"><span data-glyph="plus"></span></button><button id="locate-unit" class="crest-button" type="button" aria-label="선택 위치" title="선택 위치 · V"><span data-glyph="locate"></span></button></div>
+      <p id="map-coordinates"></p>
+    </div>
+    <div class="camera-medals">
+      <button id="boosters-open" class="command-medal small-medal" type="button" aria-haspopup="dialog" aria-controls="boosters" title="부스트팩" hidden><span class="medal-core" data-glyph="star" aria-hidden="true"></span><span class="medal-caption">부스트팩 <b id="booster-count">0</b></span></button>
+      <button id="roster-open" class="command-medal small-medal" type="button" aria-haspopup="dialog" aria-controls="roster-panel" title="아군 편성"><span class="medal-core" data-glyph="roster" aria-hidden="true"></span><span class="medal-caption">아군 편성</span></button>
+    </div>
+    <span id="fullscreen-status" class="sr-only" role="status"></span>
+  </div>
+
+  <nav id="context-menu" class="cast-frame" aria-label="선택 명령" hidden>
+    <button id="context-attack" class="engraved-button" type="button" hidden><span data-glyph="bolt" aria-hidden="true"></span><span>공격</span></button>
+    <button id="context-ability" class="engraved-button" type="button" hidden><span data-glyph="health" aria-hidden="true"></span><span id="context-ability-label"></span></button>
+    <button id="quick-action" class="engraved-button" type="button" hidden><span id="quick-action-icon" data-glyph="flag"></span><span id="quick-action-label"></span></button>
+    <div id="context-allies" role="group" aria-label="아군 명령" hidden></div>
+    <button id="context-production" class="engraved-button" type="button" title="증원 편성 열기" hidden><span data-glyph="forge"></span><span>생산</span></button>
+  </nav>
+  <nav class="turn-controls" aria-label="전장 명령">
+    <div class="unit-turn-actions">
+      <button id="inspect-toggle" class="command-medal small-medal" type="button" aria-label="선택 세부 정보" title="선택 세부 정보" aria-haspopup="dialog" aria-controls="unit-inspector" disabled><span class="medal-core" data-glyph="inspect" aria-hidden="true"></span><span class="medal-caption">상세</span></button>
+      <button id="next-unit" class="command-medal small-medal" type="button" title="다음 아군 · N"><span class="medal-core"><canvas id="next-unit-art" width="64" height="64" aria-hidden="true"></canvas></span><span class="medal-caption">다음 아군 <b id="ready-count"></b></span></button>
+      <button id="find-workshop" class="command-medal small-medal" type="button" title="다음 생산 거점의 증원 편성" aria-haspopup="dialog" aria-controls="production"><span class="medal-core"><canvas id="next-workshop-art" width="56" height="64" aria-hidden="true"></canvas></span><span class="medal-caption">다음 증원 <b id="workshop-count">0</b></span></button>
+    </div>
+    <div id="unit-summary" aria-label="선택 요약">
+      <p id="selection-brief" hidden><strong id="selection-name"></strong><span id="selection-health" hidden></span></p>
+      <p id="selection-actions" hidden></p>
+      <p id="target-preview" hidden></p>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p id="attack-legend" class="sr-only" hidden>지도 숫자 · 주는 피해 / 받는 반격</p>
+    </div>
+    <div class="turn-flow-actions">
+      <button id="auto-progress" class="command-medal small-medal" type="button" aria-pressed="false" title="자동 진행 켜기 또는 정지"><span class="medal-core" data-glyph="next"></span><span class="medal-caption" id="auto-progress-label">자동</span></button>
+      <button id="end" class="command-medal small-medal" type="button" title="턴 종료"><span class="medal-core" data-glyph="order"></span><span class="medal-caption">턴 종료</span></button>
+    </div>
+  </nav>
+</main>
+
+<dialog id="title-screen" aria-labelledby="iron-title">
+  <picture>
+    <source media="(max-aspect-ratio: 4/5)" srcset="media/title-infinity-portrait.webp">
+    <img id="title-landscape" src="media/title-infinity-centered.webp" alt="" fetchpriority="high" draggable="false">
+  </picture>
+  <div class="title-atmosphere" aria-hidden="true">
+    <div class="title-mist"></div>
+    <div class="title-embers"><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="title-console">
+    <h1 id="iron-title" tabindex="-1" autofocus>인피니티워</h1><p>INFINITY WAR</p>
+    <div class="title-choices">
+      <button id="new-campaign" class="title-command" type="button"><span class="title-command-icon" data-glyph="move" aria-hidden="true"></span><span lang="en">New</span></button>
+      <button id="load-campaign" class="title-command" type="button" aria-describedby="load-hint"><span class="title-command-icon" data-glyph="file" aria-hidden="true"></span><span lang="en">Load</span></button>
+      <span id="load-hint" class="sr-only"></span>
+    </div>
+  </div>
+  <p class="title-build-version">버전 <span data-game-version>로컬 빌드</span></p>
+  <span id="title-music-hint" hidden>화면을 누르면 음악이 재생됩니다</span>
+</dialog>
+<dialog id="campaign-lobby" class="game-panel" aria-labelledby="campaign-lobby-title">
+  <header class="console-heading">
+    <h2 id="campaign-lobby-title"><span data-glyph="order" aria-hidden="true"></span>작전 로비</h2>
+    <button id="close-campaign-lobby" class="crest-button" type="button" aria-label="로비 닫기"><span data-glyph="close" aria-hidden="true"></span></button>
+  </header>
+  <div class="lobby-layout">
+    <div class="lobby-art"><img src="media/campaign-lobby.webp" alt="" draggable="false"></div>
+    <form id="lobby-form">
+      <fieldset class="lobby-size">
+        <legend class="sr-only">참가 진영 수</legend>
+        <label><input type="radio" name="players" value="2"><span>2파전</span></label>
+        <label><input type="radio" name="players" value="3"><span>3파전</span></label>
+        <label><input type="radio" name="players" value="4" checked><span>4파전</span></label>
+      </fieldset>
+      <ol class="lobby-slots" aria-label="참가 슬롯">
+        <li><label for="lobby-player"><span data-glyph="flag" aria-hidden="true"></span>아군</label><div class="lobby-choice"><span class="lobby-portrait" aria-hidden="true"></span><select class="lobby-faction" id="lobby-player"></select><span class="lobby-slot-state"></span></div></li>
+        <li><label for="lobby-rival-1"><span data-glyph="order" aria-hidden="true"></span>컴퓨터 1</label><div class="lobby-choice"><span class="lobby-portrait" aria-hidden="true"></span><select class="lobby-faction" id="lobby-rival-1"></select><span class="lobby-slot-state"></span></div></li>
+        <li><label for="lobby-rival-2"><span data-glyph="order" aria-hidden="true"></span>컴퓨터 2</label><div class="lobby-choice"><span class="lobby-portrait" aria-hidden="true"></span><select class="lobby-faction" id="lobby-rival-2"></select><span class="lobby-slot-state"></span></div></li>
+        <li><label for="lobby-rival-3"><span data-glyph="order" aria-hidden="true"></span>컴퓨터 3</label><div class="lobby-choice"><span class="lobby-portrait" aria-hidden="true"></span><select class="lobby-faction" id="lobby-rival-3"></select><span class="lobby-slot-state"></span></div></li>
+      </ol>
+      <div class="lobby-footer"><button id="start-campaign" class="engraved-button" type="submit"><span data-glyph="move" aria-hidden="true"></span>작전 시작</button></div>
+    </form>
+  </div>
+</dialog>
+<dialog id="campaign-saves" class="game-panel" aria-labelledby="campaign-saves-title">
+  <header class="console-heading"><h2 id="campaign-saves-title"><span data-glyph="file"></span>저장된 작전</h2><form method="dialog"><button class="crest-button" type="submit" aria-label="저장 목록 닫기" title="닫기"><span data-glyph="close"></span></button></form></header>
+  <div id="campaign-slots" class="panel-content"></div>
+</dialog>
+
+<dialog id="unit-inspector" class="game-panel unit-detail-panel" aria-labelledby="unit-detail-title">
+  <header class="console-heading">
+    <h2 id="unit-detail-title"><span data-glyph="inspect" aria-hidden="true"></span>선택 세부 정보</h2>
+    <form method="dialog"><button class="crest-button" type="submit" aria-label="선택 세부 정보 닫기" title="닫기" autofocus><span data-glyph="close" aria-hidden="true"></span></button></form>
+  </header>
+  <div class="unit-detail-body">
+    <figure id="selected-unit-art" aria-label="선택 유닛 삽화" hidden>
+      <img alt="" draggable="false"><figcaption></figcaption>
+    </figure>
+      <div class="inspection">
+        <div class="portrait" id="selection-portrait"><canvas id="unit-portrait" width="256" height="256" aria-hidden="true"></canvas></div>
+        <div class="inspection-name">
+          <div class="name-ribbon"><canvas id="selection-rank" width="64" height="52" role="img" hidden></canvas><span id="unit-dialog-name"></span><span id="selection-coordinates"></span></div>
+          <div id="gauge-readings">
+            <div class="gauge-row"><span data-glyph="health" class="gauge-symbol"></span><span class="segment-track" id="strength-track" aria-hidden="true"></span><b id="strength-value" aria-hidden="true"></b></div>
+            <div class="gauge-row" id="action-readout"><span data-glyph="bolt" class="gauge-symbol"></span><div class="action-track" id="action-track" role="meter" aria-label="남은 행동" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"><i></i><i></i></div><b id="action-value" aria-hidden="true"></b></div>
+          </div>
+          <meter id="unit-health" class="sr-only" min="0" max="10" aria-label="유닛 체력" hidden></meter><p id="unit" class="sr-only"></p>
+        </div>
+      </div>
+      <div class="inspection-content" id="inspection-content">
+        <div id="inspection-detail">
+          <dl id="unit-stats" class="unit-stats"></dl>
+          <button id="inspect-equipment" class="engraved-button" type="button" hidden></button>
+          <label id="unit-squad-setting" class="squad-setting" hidden>소속 부대 <select id="unit-squad"></select></label>
+          <p id="attack-profile" hidden></p><p id="unit-role" hidden></p>
+          <button id="disband-open" class="engraved-button" type="button" hidden>유닛 제거</button>
+        </div>
+        <p id="property-info"></p>
+      </div>
+  </div>
+</dialog>
+<dialog id="disband-panel" class="game-panel" aria-labelledby="disband-title" aria-describedby="disband-note">
+  <header class="console-heading"><h2 id="disband-title">유닛 제거</h2></header>
+  <div class="panel-content">
+    <p id="disband-note"></p>
+    <form method="dialog" class="panel-actions">
+      <button class="engraved-button" autofocus value="cancel">취소</button>
+      <button id="disband-confirm" class="engraved-button" value="disband">제거 확정</button>
+    </form>
+  </div>
+</dialog>
+<dialog id="roster-panel" class="game-panel" aria-labelledby="roster-title">
+  <header class="console-heading"><h2 id="roster-title"><span data-glyph="roster"></span><span>아군 편성</span></h2><span id="roster-total"></span><form method="dialog"><button class="crest-button" type="submit" aria-label="편성 닫기" title="편성 닫기"><span data-glyph="close"></span></button></form></header>
+  <div class="panel-content">
+    <button id="squads-open" class="engraved-button" type="button"><span data-glyph="order"></span><span>부대 관리</span></button>
+    <div class="roster-caption" aria-hidden="true"><span>부대</span><span>병력</span><span>상태</span></div>
+    <div id="unit-roster" role="group" aria-label="아군 부대 목록"></div>
+    <ol id="recent-events" aria-label="이전 전황"></ol>
+  </div>
+</dialog>
+<dialog id="squads" class="game-panel" aria-labelledby="squads-title">
+  <header class="console-heading"><h2 id="squads-title"><span data-glyph="order"></span><span>부대 관리</span></h2><form method="dialog"><button class="crest-button" type="submit" aria-label="부대 관리 닫기"><span data-glyph="close"></span></button></form></header>
+  <div class="panel-content squad-panel">
+    <p>위임 명령은 턴 종료 시 아군의 남은 행동으로 실행됩니다.</p>
+    <div id="squad-picker" role="group" aria-label="관리할 부대"></div>
+    <p id="squad-members"></p>
+    <label class="squad-setting">명령 <select id="squad-mode">
+      <option value="manual">직접 지휘</option>
+      <option value="conquer">점령</option>
+      <option value="scout">정찰</option>
+      <option value="hold">위치 사수</option>
+    </select></label>
+    <label id="squad-target-setting" class="squad-setting" hidden>목표 진영 <select id="squad-target"></select></label>
+    <p id="squad-brief"></p>
+  </div>
+</dialog>
+<dialog id="boosters" class="game-panel" aria-labelledby="boosters-title">
+  <header class="console-heading">
+    <h2 id="boosters-title"><span data-glyph="star"></span>부스트팩 <small id="booster-title-count"></small></h2>
+    <form method="dialog"><button id="boosters-close" class="crest-button" type="submit" aria-label="부스트팩 닫기" title="닫기"><span data-glyph="close"></span></button></form>
+  </header>
+  <div class="booster-content">
+    <div id="booster-card" data-tier="sealed">
+      <img id="booster-card-back" src="media/booster-card-back.webp" alt="">
+      <div id="booster-art" aria-hidden="true"></div>
+      <div id="booster-burst" aria-hidden="true"></div>
+      <div class="booster-card-copy" aria-live="polite">
+        <span id="booster-tier"></span>
+        <strong id="booster-unit"></strong>
+        <span id="booster-award" hidden></span>
+        <small id="booster-detail"></small>
+        <span id="booster-rank" hidden></span>
+      </div>
+    </div>
+    <section id="booster-bonus" aria-label="보너스 카드" hidden>
+      <h3>보너스 증원</h3>
+      <p id="booster-bonus-note" aria-live="polite"></p>
+      <div id="booster-bonus-cards">
+        <button type="button" data-choice="0" aria-label="보너스 카드 1번"></button>
+        <button type="button" data-choice="1" aria-label="보너스 카드 2번"></button>
+        <button type="button" data-choice="2" aria-label="보너스 카드 3번"></button>
+        <button type="button" data-choice="3" aria-label="보너스 카드 4번"></button>
+        <button type="button" data-choice="4" aria-label="보너스 카드 5번"></button>
+      </div>
+      <div class="booster-bonus-actions">
+        <button id="booster-bonus-retry" class="engraved-button" type="button" hidden>선택한 유닛 배치</button>
+        <button id="booster-bonus-skip" class="engraved-button" type="button" title="해금과 생산 계급은 유지됩니다">보너스 포기</button>
+      </div>
+    </section>
+    <div class="booster-actions">
+      <button id="booster-bonus-open" class="engraved-button" type="button" hidden><span data-glyph="star" aria-hidden="true"></span>보너스 카드 펼치기</button>
+      <button id="booster-draw" class="engraved-button" type="button" autofocus><span data-glyph="star" aria-hidden="true"></span>1팩 개봉</button>
+      <p id="booster-schedule"></p>
+    </div>
+    <details><summary>해금 목록 · 개봉 확률</summary>
+      <p>시작 5팩에는 진영 특수 유닛이 한 장 이상 나옵니다. 고유 유닛이 있는 진영은 고유 카드도 한 장 이상 나옵니다. 등장 순서는 매 판 달라집니다. 그 외 일반 75% · 고유 20% · 특수 5%. 각 등급에서 중복 20%, 신규 80%입니다. 한쪽 후보가 없으면 같은 등급의 다른 쪽에서 뽑습니다. 중복 카드마다 해당 유닛의 생산 계급이 한 단계 올라갑니다.</p>
+      <p id="booster-collection"></p>
+    </details>
+  </div>
+</dialog>
+<dialog id="production" class="game-panel" aria-labelledby="production-title">
+  <header class="console-heading"><h2 id="production-title"><span data-glyph="forge"></span><span>증원 편성</span></h2><form method="dialog"><button class="crest-button" type="submit" aria-label="생산 닫기" title="생산 닫기"><span data-glyph="close"></span></button></form></header>
+  <div id="strategy" class="panel-content" hidden>
+    <div class="supply-ticker"><span data-glyph="coin"></span><b id="production-balance"></b><p id="supply-forecast"></p></div>
+    <div id="recruit-menu" hidden><p id="recruit-note"></p><div id="auto-recruit" class="auto-recruit">
+      <label>자동 생산<select id="auto-recruit-type"></select></label>
+      <label>배정 부대<select id="auto-recruit-squad"></select></label>
+      <p id="auto-recruit-status"></p>
+    </div><div id="recruit-buttons"></div><button id="repeat-recruit" class="engraved-button" type="button" hidden><span data-glyph="forge"></span><span id="repeat-recruit-label"></span></button></div>
+  </div>
+</dialog>
+<dialog id="challenge-dossier" class="game-panel" aria-labelledby="challenge-title">
+  <header class="console-heading"><h2 id="challenge-title"><span data-glyph="star"></span><span>작전 도전</span></h2><form method="dialog"><button class="crest-button" type="submit" aria-label="도전 닫기" title="도전 닫기"><span data-glyph="close"></span></button></form></header>
+  <div id="challenge-panel" class="panel-content challenge-console" hidden>
+    <div class="challenge-controls"><input id="challenge-preset" type="hidden" value="outposts"><div class="preset-switch" role="group" aria-label="도전 목표"><button type="button" data-preset="outposts" aria-pressed="true"><span data-glyph="flag"></span><span>거점 선점</span></button><button type="button" data-preset="breakthrough" aria-pressed="false"><span data-glyph="move"></span><span>전선 확장</span></button></div><button id="start-challenge" type="button">도전 시작</button><button id="resume-challenge" type="button" hidden>도전 이어하기</button></div>
+    <p id="challenge-summary"></p><p id="challenge-budget"></p>
+    <p id="challenge-progress"></p><p id="challenge-bonus"></p><p id="challenge-checkpoint"></p>
+    <div id="opening-orders" hidden><h3>초반 목표</h3><div id="opening-options"></div></div>
+    <strong id="challenge-result" role="status" aria-live="polite" hidden></strong>
+    <div class="challenge-controls"><button id="challenge-retry" type="button" hidden>다시 도전</button><button id="challenge-standard" type="button" hidden>일반 작전 새로 시작</button></div>
+  </div>
+</dialog>
+<dialog id="field-manual" aria-labelledby="manual-title">
+  <header class="console-heading"><h2 id="manual-title"><span data-glyph="gear"></span><span>설정 · 조작</span></h2><form method="dialog"><button class="crest-button" type="submit" aria-label="설정 닫기" title="설정 닫기"><span data-glyph="close"></span></button></form></header>
+  <div class="manual-content">
+    <p class="settings-build-version">게임 버전 <span data-game-version>로컬 빌드</span></p>
+    <section id="campaign-settings" aria-labelledby="campaign-settings-title">
+      <h3 id="campaign-settings-title">작전 관리</h3>
+      <div id="mission-list"></div>
+      <div class="panel-actions"><button id="resume-turn" type="button" hidden>저장된 턴 이어하기</button><button id="reset" type="button" aria-label="새 작전">현재 작전 다시 시작</button></div>
+      <p id="save-notice"></p>
+      <section id="campaign-controls" hidden>
+        <p id="campaign-session"></p>
+        <div class="panel-actions">
+          <button id="campaign-save" class="engraved-button" type="button"><span data-glyph="file"></span><span>저장</span></button>
+          <button id="campaign-load" class="engraved-button" type="button"><span data-glyph="order"></span><span>불러오기</span></button>
+          <button id="return-title" class="engraved-button" type="button"><span data-glyph="crest"></span><span>타이틀로</span></button>
+        </div>
+      </section>
+    </section>
+    <div class="manual-settings"><label for="battle-speed-setting">교전 연출 속도</label><select id="battle-speed-setting"><option value="0.5">0.5× · 느리게</option><option value="1">1× · 보통</option><option value="2">2× · 빠르게</option></select></div>
+    <div class="manual-settings"><label for="sound-volume">효과음 볼륨</label><input id="sound-volume" type="range" min="0" max="100" value="50"><output id="sound-value" for="sound-volume"></output></div>
+    <div class="manual-settings"><label for="music-volume">배경음악 볼륨</label><input id="music-volume" type="range" min="0" max="100" value="100"><output id="music-value" for="music-volume"></output></div>
+    <p id="mission-objective">보병으로 적 본부를 점령하거나 적군을 전멸시키세요.</p>
+    <details><summary>조작</summary><p>아군 유닛을 선택한 뒤 ◇는 이동, ×는 공격입니다. 키보드는 Tab으로 전장에 들어가 방향키와 Enter를 사용합니다. N은 행동 가능한 아군, V는 선택 위치로 이동합니다. 부대 옆 초록 마름모는 행동 가능, ✓는 행동 완료입니다. 지도는 드래그로 이동하고 휠로 확대·축소합니다. 진영색 깃발은 보유 거점, 흰색 원은 중립 거점입니다. 일반 지형에는 소유권 표시가 없습니다.</p><p>살아남은 방어대는 사거리가 맞으면 반격합니다. 공격 대상에 마우스를 올리거나 키보드로 초점을 옮기면 예상 피해를 확인할 수 있습니다.</p></details>
+    <details id="signature-help" hidden><summary>특수 유닛</summary><p><span id="signature-unlock-help"></span> 생산 비용은 <span id="signature-cost"></span>입니다. 부스트팩 보너스로 무료 배치해도 첫 구매를 사용합니다.</p><p>신은 체력 100이며 공격을 받습니다. 자기 턴이 시작될 때 서 있는 적 거점을 중립화합니다. 인접 지상·공중 유닛에 기본 피해 1을 주고, 턴 종료에 빈 인접 지상 칸에 보병을 소환합니다. 소환할 칸이 없으면 체력 10을 잃고, 체력이 0이 되면 소멸합니다. 1% 확률로 드래곤 또는 균열 거수가 대신 나타나며, 희귀 소환체는 한 번에 1기까지 유지됩니다. 남은 유닛 종류에 관계없이 마지막 점령지를 잃으면 진영이 탈락합니다.</p><p>광휘 장갑병은 거점을 점령하고 자기 턴 종료에 인접 아군을 체력 2씩 회복합니다.</p></details>
+    <details id="economy-help" hidden><summary>전략 작전</summary><p>보병 계열을 중립·적 거점에 보내 점령을 지시하세요. 다음 아군 턴까지 같은 부대가 버티면 점령을 마칩니다.</p><p>아군 생산 시설에서 유닛을 생산합니다. 시설 칸이 차 있으면 해당 병과가 이동할 수 있는 빈 인접 칸에 배치합니다. 자동 생산을 설정하면 매 아군 턴에 잔액과 빈 인접 칸이 있으면 1기를 생산하고 지정한 부대에 배정합니다. 아군 거점에서는 병력을 회복할 수 있습니다. 해상 유닛은 아군 항구에 인접한 칸에서 회복합니다. 수동 생산, 자동 생산, 회복은 거점당 한 턴에 한 번 사용할 수 있습니다.</p></details>
+    <details id="treasure-help" hidden><summary>보물 상자와 장비</summary><p>미니맵의 황금색 마름모가 보물 상자입니다. 점령 가능한 유닛이나 특수 유닛이 상자 칸으로 이동하거나, 인접한 상태에서 상자를 누르면 장비를 얻고 행동을 마칩니다. 상자는 다른 곳에 다시 나타납니다.</p><p>유닛당 장비 한 개를 착용합니다. 새 장비를 얻으면 하나를 골라 장착하고 나머지는 전장에 떨어뜨립니다. 장비를 가진 유닛이 쓰러져도 장비가 떨어집니다. 인접한 장비를 누르면 주울 수 있습니다. 내 턴을 끝내면 주워 가지 않은 장비는 사라집니다. 유닛 세부 정보에서 인접한 아군에게 장비를 건네면 준 유닛의 행동이 끝납니다. 천공의 날개는 지상·해상 유닛을 공중 유닛으로 바꾸고 무장과 사거리는 유지합니다. 기존 공중 유닛도 장착할 수 있으며 비행 능력은 그대로입니다. 날개로 비행 중인 유닛은 원래 이동할 수 있는 지형에서만 날개를 해제하거나 교체할 수 있습니다.</p></details>
+    <details id="coast-help" hidden><summary>상륙</summary><p>보병을 선택해 인접한 빈 상륙함을 누르세요. 상륙함을 선택한 뒤 ⇄가 뜬 인접 모래사장에 보병을 내립니다.</p></details>
+    <details id="support-help" hidden><summary>지원</summary><p>공병은 인접 가교 지점(＋)에 다리를 놓고, 물가의 수로 공사 지점(≈)을 파서 강과 호수를 연결합니다. 구난차는 인접한 아군 차량과 보병 계열(✚)을 회복합니다. 수송 유닛은 ⇄ 표시로 탑승 및 하차할 수 있습니다.</p></details>
+    <p>빠른 진행에서는 적 턴의 교전을 전장에서 요약합니다. 교전이 열리면 오른쪽 위에서 연출 속도를 바꿀 수 있습니다.</p>
+  </div>
+</dialog>
+<dialog id="engagement" aria-labelledby="battle-title">
+  <header class="engagement-header">
+    <h2 id="battle-title" tabindex="-1" autofocus><span data-glyph="clash"></span><span>교전</span></h2>
+    <span class="battle-phase-mark" id="battle-phase">대치</span>
+    <div class="battle-header-tools"><span id="battle-location"></span><button id="battle-speed" type="button" title="교전 연출 속도 변경"></button></div>
+  </header>
+  <div class="engagement-field" id="battle-field">
+    <canvas id="battle-scenery" width="360" height="150" aria-hidden="true"></canvas>
+    <div class="battle-backdrop" aria-hidden="true"></div>
+    <section class="engagement-side" aria-label="공격측">
+      <div class="formation" id="attacking-formation" aria-hidden="true"></div>
+      <div class="battle-readout">
+        <p class="battle-role"><span>선공 부대</span><span id="attacker-identity"></span></p>
+        <p class="engagement-name" id="attacker-name"></p>
+        <div class="battle-vitals">
+          <span class="battle-health" id="attacker-health"></span>
+          <output class="battle-damage" id="attacker-damage" aria-hidden="true" hidden></output>
+        </div>
+        <div class="battle-strength segment-track" id="attacker-strength" aria-hidden="true"></div>
+      </div>
+    </section>
+    <section class="engagement-side" aria-label="방어측">
+      <div class="formation" id="defending-formation" aria-hidden="true"></div>
+      <div class="battle-readout">
+        <p class="battle-role"><span>방어 부대</span><span id="defender-identity"></span></p>
+        <p class="engagement-name" id="defender-name"></p>
+        <div class="battle-vitals">
+          <span class="battle-health" id="defender-health"></span>
+          <output class="battle-damage" id="defender-damage" aria-hidden="true" hidden></output>
+        </div>
+        <div class="battle-strength segment-track" id="defender-strength" aria-hidden="true"></div>
+      </div>
+    </section>
+    <canvas id="battle-effects" aria-hidden="true"></canvas>
+  </div>
+  <footer class="engagement-footer">
+    <p id="battle-report" role="status" aria-live="polite"></p>
+    <form method="dialog"><button id="battle-close" class="engraved-button"><span data-glyph="order"></span><span id="battle-close-label">전장으로</span></button></form>
+  </footer>
+</dialog>
+<dialog id="equipment-panel" class="game-panel" aria-labelledby="equipment-name">
+  <div class="loot-showcase">
+    <p id="equipment-notice" role="status"></p>
+    <div class="loot-portrait"><img id="equipment-art" alt="" width="128" height="128"></div>
+    <p id="equipment-reveal-status" role="status">장비 확인 중…</p>
+    <p id="equipment-tier"></p>
+    <h2 id="equipment-name"></h2>
+    <p id="equipment-effect"></p>
+  </div>
+  <div id="equipment-choices"></div>
+  <form id="equipment-close" method="dialog"><button class="engraved-button" autofocus>전장으로</button></form>
+</dialog>
+<dialog id="campaign-outcome" aria-labelledby="campaign-outcome-title" aria-describedby="campaign-outcome-reason">
+  <div class="outcome-crest" aria-hidden="true"><span data-glyph="flag"></span></div>
+  <h2 id="campaign-outcome-title" autofocus tabindex="-1" lang="en"></h2>
+  <p id="campaign-outcome-reason"></p>
+  <div class="outcome-actions">
+    <form method="dialog"><button class="engraved-button">전장 보기</button></form>
+    <button id="outcome-return-title" class="engraved-button" type="button">타이틀로</button>
+  </div>
+</dialog>
+</body></html>

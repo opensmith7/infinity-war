@@ -1,0 +1,166 @@
+'use strict';
+
+const musicControl=document.querySelector('#music-volume');
+const musicValue=document.querySelector('#music-value');
+const titleMusicHint=document.querySelector('#title-music-hint');
+const musicKey='iron-front:music:1';
+const musicFadeMs=700;
+const musicTracks=new Map();
+let musicVolume=Number(musicControl.defaultValue), musicUnlocked=false, musicScene=null, musicFrame=0;
+let musicThreat=false, musicContact=false;
+try{
+  const saved=JSON.parse(localStorage.getItem(musicKey));
+  if(Number.isFinite(saved))musicVolume=Math.max(0,Math.min(100,saved));
+}catch{}
+
+function gainMusic(track){
+  track.audio.volume=track.mix*musicVolume/100;
+}
+
+function getMusicTrack(name){
+  if(musicTracks.has(name))return musicTracks.get(name);
+  const audio=new Audio('media/music/'+name+'.mp3');
+  audio.loop=name!=='contact';
+  const track={audio,mix:0};
+  gainMusic(track);
+  if(name==='contact'){
+    const finish=()=>{
+      if(!musicContact)return;
+      musicContact=false;
+      syncMusic();
+    };
+    audio.addEventListener('timeupdate',()=>{
+      if(audio.duration-audio.currentTime<=1.3)finish();
+    });
+    audio.addEventListener('ended',finish);
+    audio.addEventListener('error',finish);
+  }
+  musicTracks.set(name,track);
+  return track;
+}
+
+function playMusicTrack(track){
+  if(!track.audio.paused)return;
+  track.audio.play().then(()=>{
+    musicUnlocked=true;
+    titleMusicHint.hidden=true;
+  }).catch(error=>{
+    if(error.name==='NotAllowedError'&&musicScene==='title'&&musicTracks.get('title')===track){
+      titleMusicHint.hidden=false;
+    }
+    if(musicScene==='contact'&&musicTracks.get('contact')===track){
+      musicContact=false;
+      syncMusic();
+    }
+  });
+}
+
+function mixMusic(scene){
+  if(scene===musicScene)return;
+  musicScene=scene;
+  cancelAnimationFrame(musicFrame);
+  const next=scene?getMusicTrack(scene):null;
+  if(next){
+    if(scene==='battle'||scene==='contact')next.audio.currentTime=0;
+    playMusicTrack(next);
+  }
+  const start=performance.now();
+  const gains=[...musicTracks.values()].map(track=>({track,from:track.mix,to:Number(track===next)}));
+  function fade(now){
+    const progress=Math.min(1,Math.max(0,(now-start)/musicFadeMs));
+    for(const {track,from,to} of gains){
+      track.mix=from+(to-from)*progress;
+      gainMusic(track);
+      if(progress===1&&!to)track.audio.pause();
+    }
+    if(progress<1)musicFrame=requestAnimationFrame(fade);
+  }
+  musicFrame=requestAnimationFrame(fade);
+}
+
+function atTitleMusic(){
+  return titleScreen.open||(fromTitle&&savedCampaignsPanel.open);
+}
+
+function syncMusic(){
+  const title=atTitleMusic();
+  if((!musicUnlocked&&!title)||soundSettings.muted||!musicVolume||document.hidden){
+    musicContact=false;
+    titleMusicHint.hidden=true;
+    cancelAnimationFrame(musicFrame);
+    musicScene=null;
+    for(const track of musicTracks.values()){
+      track.audio.pause();
+      track.mix=0;
+      gainMusic(track);
+    }
+    return;
+  }
+  if(title){
+    musicContact=false;
+    mixMusic('title');
+  }else if(engagement.open){
+    musicContact=false;
+    mixMusic('battle');
+  }else if(phase==='done'){
+    musicContact=false;
+    mixMusic(null);
+  }else if(musicContact&&!autoProgress&&!automaticTurn){
+    mixMusic('contact');
+  }else{
+    musicContact=false;
+    mixMusic('field');
+  }
+}
+
+function hasMusicThreat(){
+  const allies=own('blue').filter(unit=>!isLamp(unit));
+  if(!allies.length)return false;
+  return units.some(enemy=>enemy.side&&enemy.side!=='blue'&&!isLamp(enemy)&&
+    allies.some(ally=>(inRange(ally,enemy,ally.tile)&&targetPower(ally,enemy))||
+      (inRange(enemy,ally,enemy.tile)&&targetPower(enemy,ally)))&&visible(enemy,'blue'));
+}
+
+function resetMusicThreat(){
+  musicContact=false;
+  musicThreat=hasMusicThreat();
+  const field=musicTracks.get('field');
+  if(field)field.audio.currentTime=0;
+}
+
+function updateMusic(){
+  if(atTitleMusic()||phase==='done'){
+    syncMusic();
+    return;
+  }
+  // Track position and compatible weapons, so spending an attack does not rearm the cue.
+  const threat=hasMusicThreat();
+  if(threat&&!musicThreat&&musicUnlocked&&!soundSettings.muted&&musicVolume&&!document.hidden&&
+    !engagement.open&&!autoProgress&&!automaticTurn)musicContact=true;
+  musicThreat=threat;
+  syncMusic();
+}
+
+function unlockMusic(event){
+  if(!event.isTrusted)return;
+  musicUnlocked=true;
+  const previous=musicScene;
+  syncMusic();
+  if(previous&&previous===musicScene)playMusicTrack(musicTracks.get(previous));
+}
+
+function showMusicVolume(){
+  musicControl.value=musicVolume;
+  musicValue.textContent=musicVolume+'%';
+}
+showMusicVolume();
+musicControl.addEventListener('input',()=>{
+  musicVolume=Number(musicControl.value);
+  showMusicVolume();
+  try{localStorage.setItem(musicKey,JSON.stringify(musicVolume));}catch{}
+  for(const track of musicTracks.values())gainMusic(track);
+  syncMusic();
+});
+document.addEventListener('click',unlockMusic,true);
+document.addEventListener('keydown',unlockMusic);
+document.addEventListener('visibilitychange',syncMusic);
