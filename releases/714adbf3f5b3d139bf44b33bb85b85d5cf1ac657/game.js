@@ -201,9 +201,10 @@ const index = (x,y)=>y*columns+x;
 const own = side=>units.filter(unit=>unit.side===side);
 const opponents=side=>units.filter(unit=>unit.side!==side);
 const territoryVictory=()=>mission.value==='random';
+const headquartersRequired=()=>round<floodStart;
 function activeFactions(){
   const owners=territoryVictory()
-    ?new Set([...propertyStates.values()].map(site=>site.owner))
+    ?new Set([...propertyStates.values()].filter(site=>!headquartersRequired()||site.headquarters).map(site=>site.owner))
     :new Set(units.map(unit=>unit.side));
   return factions.filter(side=>owners.has(side));
 }
@@ -682,8 +683,9 @@ function eliminateFaction(side,victor,reason){
   const survivors=activeFactions();
   if(survivors.length<2||side==='blue'){
     const winner=survivors[0]??victor;
+    const asset=headquartersRequired()?'본부':'점령지';
     const outcome=territoryVictory()
-      ?side==='blue'?'마지막 점령지를 잃었습니다.':'모든 상대 진영이 점령지를 잃었습니다.'
+      ?side==='blue'?'마지막 '+asset+'를 잃었습니다.':'모든 상대 진영이 '+asset+'를 잃었습니다.'
       :side==='blue'?message:sideNames[winner]+' 최종 승리 · '+message;
     finish(winner,outcome);
   }else fieldSound('faction-out');
@@ -1498,11 +1500,12 @@ async function advanceTurn(automated){
   resolveChallenge(false,contacts);
   const clashNotice=rivalClash?sideNames[rivalClash.attacker.side]+' ↔ '+sideNames[rivalClash.defender.side]+' 교전':'';
   const newPacks=remainingBoosters('blue')-remainingBoosters('blue',round-1);
-  const boosterNotice=!automated&&round%5===0&&newPacks>0?'부스트팩 '+newPacks+'개 도착':'';
-  message=[floodNotice,boosterNotice,lampNotice,expirationNotice,playerSpecialNotice,blueOpeningNotice||clashNotice||summonNotice,autoRecruitNotice].filter(Boolean).join(' · ')||sideNames.blue+' 차례';
+  const boosterNotice=!automated&&boosterDeliveryTurn(round)&&newPacks>0?'부스트팩 '+newPacks+'개 도착':'';
+  const dailyNotice=!automated&&pendingDailyBonus('blue')?'이번 턴 무료 보상 도착':'';
+  message=[floodNotice,boosterNotice,dailyNotice,lampNotice,expirationNotice,playerSpecialNotice,blueOpeningNotice||clashNotice||summonNotice,autoRecruitNotice].filter(Boolean).join(' · ')||sideNames.blue+' 차례';
   saveTurn();
   render();
-  return !!boosterNotice;
+  return !!(boosterNotice||dailyNotice);
 }
 function reset(preset=null,{boosters=mission.value==='random'&&!!boosterDraws}={}){
   autoProgress=false;
@@ -1537,10 +1540,10 @@ function reset(preset=null,{boosters=mission.value==='random'&&!!boosterDraws}={
   if(economy)for(const unit of units)if(unit.type==='scout')unit.hp=7;
   document.querySelector('#mission-objective').textContent=mission.value==='highlands'
     ?'세 다리와 두 가교 지점으로 전선을 넓히세요. 거점 수입으로 증원하고, 적 본부를 점령하거나 적군을 전멸시키세요.'
-    :largeField()?'마지막 점령지를 잃은 진영은 유닛이 남아 있어도 탈락합니다. 상대 진영을 모두 탈락시키면 승리합니다. 랜덤 작전은 40턴부터 3턴마다 외곽이 침수됩니다. 주황색 사선 구역의 거점과 유닛은 침수 시 파괴됩니다.'
+    :largeField()?'39턴까지 보유 본부가 없으면 탈락합니다. 40턴부터는 본부 없이도 점령지가 하나라도 있으면 생존합니다. 상대 진영을 모두 탈락시키면 승리합니다. 40턴부터 3턴마다 침수되며 주황색 사선 구역의 거점과 유닛은 파괴됩니다.'
     :economy?'거점을 점령해 전력을 늘리고 적 본부를 점령하거나 적군을 전멸시키세요.'
       :'보병으로 적 본부를 점령하거나 적군을 전멸시키세요.';
-  document.querySelector('#hud-objective').textContent=largeField()?factions.length+'파전 · 적 점령지 확보 · 아군 거점 사수':economy?'거점 확보 · 적 본부 점령 또는 전멸':'적 본부 점령 또는 적군 전멸';
+  document.querySelector('#hud-objective').textContent=largeField()?factions.length+'파전 · 39턴까지 본부 사수 · 40턴부터 거점 사수':economy?'거점 확보 · 적 본부 점령 또는 전멸':'적 본부 점령 또는 적군 전멸';
   document.querySelector('#coast-help').hidden=!['coast','fleet','random'].includes(mission.value);
   document.querySelector('#signature-help').hidden=!largeField();
   document.querySelector('#signature-unlock-help').textContent=boosters
