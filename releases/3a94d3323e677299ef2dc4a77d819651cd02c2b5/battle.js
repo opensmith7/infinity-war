@@ -239,8 +239,10 @@ function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,
   syncMusic();
 
   return new Promise(resolve=>{
+    let resultTimer;
     battleSpeedButton.addEventListener('battle-speed-change',useSpeed);
     engagement.addEventListener('close',()=>{
+      clearTimeout(resultTimer);
       cancelAnimationFrame(frame);
       battleSpeedButton.removeEventListener('battle-speed-change',useSpeed);
       clearBattleEffect();
@@ -258,6 +260,7 @@ function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,
       clearBattleEffect();
       setBattlePhase('result');
       battleClose.textContent='전장으로';
+      resultTimer=setTimeout(()=>engagement.close(),1250);
     };
 
     const afterDefense=firstCounterLoss
@@ -270,7 +273,6 @@ function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,
       ?playVolley(defender,attacker,defense,offense,attackerLoss,'counter','방어측 '+defense.healthLabel(defender.hp-defenderLoss)+' 반격 · 공격측 '+lossLabel(offense,attacker.hp,attackerLoss),afterFirst)
       :afterFirst;
     schedule(settle,afterCounter);
-    schedule(()=>engagement.close(),afterCounter+2500);
     events.sort((a,b)=>a.at-b.at);
 
     let next=0;

@@ -5,7 +5,8 @@ const musicValue=document.querySelector('#music-value');
 const titleMusicHint=document.querySelector('#title-music-hint');
 const musicKey='iron-front:music:1';
 const musicFadeMs=700;
-const musicLevels={title:.8,field:.54,battle:.72,contact:.48};
+const fieldMusicTracks=['field','field-midgame','field-flood'];
+const midgameMusicStart=20;
 const musicTracks=new Map();
 let musicVolume=Number(musicControl.defaultValue), musicUnlocked=false, musicScene=null, musicFrame=0;
 let musicThreat=false, musicContact=false;
@@ -15,14 +16,14 @@ try{
 }catch{}
 
 function gainMusic(track){
-  track.audio.volume=track.mix*track.level*musicVolume/100;
+  track.audio.volume=track.mix*musicVolume/100;
 }
 
 function getMusicTrack(name){
   if(musicTracks.has(name))return musicTracks.get(name);
   const audio=new Audio('media/music/'+name+'.mp3');
   audio.loop=name!=='contact';
-  const track={audio,level:musicLevels[name],mix:0};
+  const track={audio,mix:0};
   gainMusic(track);
   if(name==='contact'){
     const finish=()=>{
@@ -83,6 +84,11 @@ function atTitleMusic(){
   return titleScreen.open||(fromTitle&&savedCampaignsPanel.open);
 }
 
+function fieldMusicScene(){
+  if(floodDepth!==null&&round>=floodStart)return 'field-flood';
+  return round>=midgameMusicStart?'field-midgame':'field';
+}
+
 function syncMusic(){
   const title=atTitleMusic();
   if((!musicUnlocked&&!title)||soundSettings.muted||!musicVolume||document.hidden){
@@ -110,7 +116,7 @@ function syncMusic(){
     mixMusic('contact');
   }else{
     musicContact=false;
-    mixMusic('field');
+    mixMusic(fieldMusicScene());
   }
 }
 
@@ -125,8 +131,10 @@ function hasMusicThreat(){
 function resetMusicThreat(){
   musicContact=false;
   musicThreat=hasMusicThreat();
-  const field=musicTracks.get('field');
-  if(field)field.audio.currentTime=0;
+  for(const name of fieldMusicTracks){
+    const track=musicTracks.get(name);
+    if(track)track.audio.currentTime=0;
+  }
 }
 
 function updateMusic(){
