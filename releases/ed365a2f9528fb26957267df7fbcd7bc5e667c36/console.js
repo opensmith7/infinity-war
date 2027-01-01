@@ -25,7 +25,7 @@ disbandButton.addEventListener('click',()=>{
   if(!canDisband(unit))return;
   pendingDisband=unit;
   document.querySelector('#disband-note').textContent=unitDisplayName(unit)+' 부대를 영구 제거할까요?'
-    +(unit.gear?' 장비는 지도에 떨어집니다.':'');
+    +(unit.gear?' · 장비는 지도에 떨어집니다.':'');
   disbandPanel.showModal();
 });
 disbandPanel.querySelector('form').addEventListener('submit',event=>{
@@ -276,7 +276,8 @@ function renderConsole(ready,inspected){
   selectionRank.hidden=!inspected;
   if(inspected){
     const label=rankName(inspected);
-    if(selectionRank.getAttribute('aria-label')!==label){
+    if(selectionRank.dataset.rankLabel!==label){
+      selectionRank.dataset.rankLabel=label;
       drawRankInsignia(selectionRank,unitRank(inspected));
       selectionRank.setAttribute('aria-label',label);
       selectionRank.title=label;

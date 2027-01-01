@@ -471,7 +471,7 @@ function renderEconomy(){
     const offers=workshopOffers(cursor);
     renderAutoRecruit(property,offers);
     const note=(!workshopReady('blue',cursor)&&recruitStatus('blue',cursor,Math.min(...offers.map(([,cost])=>cost))))
-      ||property.name+' · '+(property.domain==='sea'?'함정은 인접 해역에 진수합니다. ':'')+'새 유닛은 다음 턴부터 행동합니다.';
+      ||property.name+' · '+(property.domain==='sea'?'함정은 인접 해역에 진수합니다. · ':'')+'새 유닛은 다음 턴부터 행동합니다.';
     document.querySelector('#recruit-note').textContent=(hasProductionDiscount(cursor)?'제르칸 지원 · 생산비 50% 할인 · ':'')+note;
     const prices=new Map(offers.map(([type,cost])=>[type,cost]));
     for(const button of recruitButtons.children){

@@ -1,14 +1,17 @@
 'use strict';
 
-const soundToggle = document.querySelector('#sound-toggle');
+const soundToggles = document.querySelectorAll('#sound-toggle, #title-sound-toggle');
 const volumeControl = document.querySelector('#sound-volume');
 const soundValue = document.querySelector('#sound-value');
 const soundKey = 'iron-front:sound:1';
 let soundSettings={muted:false,volume:Number(volumeControl.defaultValue)};
-let audio, audioGain, noiseBuffer;
+let audio, audioGain, movementGain, noiseBuffer;
 const lastSound=new Map();
 const playingSamples=new Set();
 const sampleGains=new WeakMap();
+const movementBuffers=new Map();
+const movementVoices=new Map();
+let movementDecodingStarted=false;
 const peakTrims={fire:.56,'armor-shot':.56,defeat:.56,debris:.71,'move-sea':.71,'move-track':.71};
 try{
   const saved=JSON.parse(localStorage.getItem(soundKey));
@@ -23,15 +26,19 @@ function effectsLevel(){
 }
 
 function applySoundSettings(){
-  soundToggle.setAttribute('aria-pressed',String(soundSettings.muted));
-  soundToggle.setAttribute('aria-label',soundSettings.muted?'전체 음소거 해제':'전체 음소거');
-  soundToggle.title=soundSettings.muted?'전체 음소거 해제':'전체 음소거';
-  paintGlyph(soundToggle.querySelector('canvas'),soundSettings.muted?'mute':'sound');
+  const label=soundSettings.muted?'전체 음소거 해제':'전체 음소거';
+  for(const button of soundToggles){
+    button.setAttribute('aria-pressed',String(soundSettings.muted));
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    paintGlyph(button.querySelector('canvas'),soundSettings.muted?'mute':'sound');
+  }
   volumeControl.value=soundSettings.volume;
   soundValue.textContent=soundSettings.volume+'%';
   const level=effectsLevel();
   for(const sample of playingSamples)sample.volume=level*sampleGains.get(sample);
   if(audioGain)audioGain.gain.setTargetAtTime(level,audio.currentTime,.012);
+  if(movementGain)movementGain.gain.value=level;
 }
 function storeSoundSettings(){
   try{localStorage.setItem(soundKey,JSON.stringify(soundSettings));}catch{}
@@ -44,6 +51,8 @@ function unlockSound(event){
     try{
       audio=new Audio();
       audioGain=audio.createGain();
+      movementGain=audio.createGain();
+      movementGain.connect(audio.destination);
       const limiter=audio.createDynamicsCompressor();
       limiter.threshold.value=-1;
       limiter.knee.value=0;
@@ -62,11 +71,12 @@ function unlockSound(event){
     }
   }
   if(audio.state!=='running')audio.resume().catch(()=>{});
+  prepareMovementSounds();
 }
 document.addEventListener('pointerdown',unlockSound,{passive:true});
 document.addEventListener('pointerup',unlockSound,{passive:true});
 document.addEventListener('keydown',unlockSound);
-soundToggle.addEventListener('click',()=>{
+for(const button of soundToggles)button.addEventListener('click',()=>{
   soundSettings.muted=!soundSettings.muted;
   applySoundSettings();
   storeSoundSettings();
@@ -204,7 +214,37 @@ function soundReady(){
   return audioGain&&audio.state==='running'&&!soundSettings.muted&&soundSettings.volume;
 }
 
-// Sample playback uses local media URLs so opening index.html directly also works.
+function prepareMovementSounds(){
+  if(movementDecodingStarted)return;
+  movementDecodingStarted=true;
+  for(const [name,data] of Object.entries(movementAudioData)){
+    const bytes=Uint8Array.from(atob(data),character=>character.charCodeAt(0));
+    audio.decodeAudioData(bytes.buffer).then(buffer=>movementBuffers.set(name,buffer)).catch(()=>{});
+  }
+}
+
+function playMovementSound(name,fallback){
+  const buffer=movementBuffers.get(name);
+  if(!buffer){
+    fallback();
+    return;
+  }
+  const source=audio.createBufferSource();
+  const trim=audio.createGain();
+  trim.gain.value=peakTrims[name]??1;
+  source.buffer=buffer;
+  source.connect(trim).connect(movementGain);
+  movementVoices.get(name)?.stop();
+  movementVoices.set(name,source);
+  source.onended=()=>{
+    source.disconnect();
+    trim.disconnect();
+    if(movementVoices.get(name)===source)movementVoices.delete(name);
+  };
+  source.start();
+}
+
+// Local media elements also support opening index.html directly.
 function playSample(name,fallback){
   if(playingSamples.size>=8){
     const oldest=playingSamples.values().next().value;
@@ -229,8 +269,7 @@ const fieldSamples={
   'booster-unlock':'booster-unlock','booster-promotion':'booster-promotion','booster-special':'booster-special',
   'booster-special-promotion':'booster-special-promotion',
   'loot-common':'loot-common','loot-uncommon':'loot-uncommon','loot-rare':'loot-rare',
-  'loot-epic':'loot-epic','loot-unique':'loot-unique','loot-legendary':'loot-legendary',
-  move:'move','move-track':'move-track','move-air':'move-air','move-sea':'move-sea'
+  'loot-epic':'loot-epic','loot-unique':'loot-unique','loot-legendary':'loot-legendary'
 };
 
 Object.assign(effects,{
@@ -284,6 +323,7 @@ function fieldSound(event){
   if(now-(lastSound.get(event)??-1)<.12)return;
   lastSound.set(event,now);
   const fallback=()=>effects[event]?.(audio.currentTime+.006);
-  if(fieldSamples[event])playSample(fieldSamples[event],fallback);
+  if(Object.hasOwn(movementAudioData,event))playMovementSound(event,fallback);
+  else if(fieldSamples[event])playSample(fieldSamples[event],fallback);
   else fallback();
 }

@@ -1739,3 +1739,24 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
     display:none;
   }
 }
+
+.title-preferences{
+  position:absolute;
+  z-index:3;
+  top:max(12px,env(safe-area-inset-top));
+  right:max(12px,env(safe-area-inset-right));
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.title-preferences select{
+  min-height:44px;
+  padding:0 8px;
+  border:1px solid #a98f60;
+  border-radius:6px;
+  color:#f9e7ad;
+  background:#142b32;
+  font:inherit;
+}
+.title-preferences .crest-button{width:44px;height:44px}
+html[data-booting] #title-screen:not([open]) .title-preferences{visibility:hidden}
