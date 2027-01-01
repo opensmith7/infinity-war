@@ -279,6 +279,14 @@
 html[data-booting] #title-screen:not([open]){position:fixed;inset:0;pointer-events:none}
 html[data-booting] #title-screen:not([open]) .title-console{visibility:hidden}
 #title-screen::backdrop{background:#15292f35}
+.title-build-version{
+  position:absolute;z-index:2;right:max(14px,env(safe-area-inset-right));
+  bottom:max(10px,env(safe-area-inset-bottom));margin:0;padding:4px 8px;
+  color:#f9e7ad;background:#07151be6;border-radius:4px;font-size:.75rem;
+  font-variant-numeric:tabular-nums;pointer-events:none;
+}
+.settings-build-version{color:#f9e7ad;font-size:.85rem;font-variant-numeric:tabular-nums}
+
 #title-music-hint{position:absolute;z-index:2;inset:auto 12px max(10px,env(safe-area-inset-bottom));text-align:center;color:#f9e7ad;font-size:12px;text-shadow:0 1px 4px #000;pointer-events:none}
 .title-console{display:grid;justify-items:center;gap:5px;text-align:center;padding:12px max(14px,env(safe-area-inset-right))}
 .title-emblem{width:86px;height:86px;background:conic-gradient(from -20deg,#b6a76e,#566d55,#183a37,#b6a76e);clip-path:polygon(27% 0,73% 0,100% 27%,100% 73%,73% 100%,27% 100%,0 73%,0 27%);margin-bottom:6px}
@@ -1244,7 +1252,9 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   box-shadow: 0 .3rem .7rem #0007;
   cursor: pointer;
 }
-#booster-bonus-cards button:is(:hover,:focus-visible) { filter: brightness(1.23); }
+#booster-bonus-cards button:enabled:is(:hover,:focus-visible) { filter: brightness(1.23); }
+#booster-bonus-cards button:disabled { cursor: default; }
+#booster-bonus-cards:not([data-revealing]) button:disabled { opacity: .45; }
 #booster-bonus-open, #booster-bonus-retry, #booster-bonus-skip { min-height: 44px; }
 .booster-bonus-actions {
   display: flex;

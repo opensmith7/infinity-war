@@ -1,6 +1,13 @@
 'use strict';
 
 const boosterPackSize=5;
+const boosterDeliveryInterval=5;
+const dailyUnlockMinimum=5;
+const dailyMixedUnits=3;
+const dailyUnitWeights=[89,10,1];
+const dailyGearWeights=[550,280,120,40,8,2];
+const dailyGearId=card=>card.startsWith('gear:')?card.slice(5):null;
+const rewardName=card=>types[card]?.name??equipment[dailyGearId(card)]?.name;
 const boosterTiers=[
   {label:'일반',weight:75,style:'regular',revealDuration:420},
   {label:'고유',weight:20,style:'unique',foil:2,revealDuration:720},
@@ -45,8 +52,9 @@ function resetBoosters(enabled){
 }
 
 function boosterAllowance(turn){
-  return boosterPackSize*(1+Math.floor(turn/5));
+  return boosterPackSize*(1+Math.floor(turn/boosterDeliveryInterval));
 }
+const boosterDeliveryTurn=turn=>turn===1||turn%boosterDeliveryInterval===0;
 
 function remainingBoosters(side,turn=round){
   const drawn=boosterDraws?.[side];
@@ -56,6 +64,10 @@ function remainingBoosters(side,turn=round){
 
 function hasUnitUnlock(side,type){
   return !boosterDraws||type==='infantry'||boosterDraws[side]?.includes(type);
+}
+
+function unlockedCards(draws){
+  return [...new Set(['infantry',...draws])];
 }
 
 function productionRank(side,type){
@@ -122,16 +134,71 @@ function defaultBoosterBonuses(draws){
     [side,{claimed:Math.floor(cards.length/boosterPackSize),choice:null}]));
 }
 
-function validBoosterBonuses(bonuses,draws){
+function validBoosterBonuses(bonuses,draws,turn){
   if(!bonuses||!draws||Object.keys(bonuses).length!==Object.keys(draws).length)return false;
   return Object.entries(draws).every(([side,cards])=>{
     const bonus=bonuses[side];
     const complete=Math.floor(cards.length/boosterPackSize);
     if(!bonus||!Number.isInteger(bonus.claimed)||bonus.claimed<0||bonus.claimed>complete)return false;
     if(cards.length>(bonus.claimed+1)*boosterPackSize)return false;
+    const daily=bonus.daily;
+    if(daily!==undefined){
+      if(!daily||!Number.isInteger(daily.turn)||daily.turn<1||daily.turn>turn
+        ||!Array.isArray(daily.cards)||daily.cards.length!==boosterPackSize
+        ||daily.cards.some(card=>typeof card!=='string'||(dailyGearId(card)!==null
+          ?!Object.hasOwn(equipment,dailyGearId(card)):card!=='infantry'&&!cards.includes(card)))
+        ||typeof daily.done!=='boolean'||(daily.choice!==null&&(!Number.isInteger(daily.choice)
+          ||daily.choice<0||daily.choice>=boosterPackSize||daily.done)))return false;
+      const unitCount=daily.cards.filter(card=>dailyGearId(card)===null).length;
+      if(unitCount!==0&&(unitCount!==dailyMixedUnits||unlockedCards(cards).length<dailyUnlockMinimum))return false;
+    }
     return bonus.choice===null||(bonus.claimed<complete&&Number.isInteger(bonus.choice)
       &&bonus.choice>=0&&bonus.choice<boosterPackSize);
   });
+}
+
+function drawDailyCard(pools,weights,roll){
+  let ticket=roll(weights.reduce((sum,weight,i)=>sum+(pools[i].length?weight:0),0));
+  const tier=weights.findIndex((weight,i)=>pools[i].length&&(ticket-=weight)<0);
+  return pools[tier][roll(pools[tier].length)];
+}
+
+function pendingDailyBonus(side){
+  if(boosterDeliveryTurn(round))return null;
+  const bonus=boosterBonuses?.[side];
+  if(!bonus)return null;
+  const cards=unlockedCards(boosterDraws[side]);
+  const unitCount=cards.length>=dailyUnlockMinimum?dailyMixedUnits:0;
+  const daily=bonus.daily;
+  const upgrade=unitCount>0&&!daily?.done&&daily?.choice===null&&daily.cards.every(card=>dailyGearId(card)!==null);
+  if(daily?.turn!==round||upgrade){
+    const roll=seededRandom(campaignSeed^Math.imul(factions.indexOf(side)+1,0x63d83595)^Math.imul(round,0x9e3779b9));
+    const unitsByTier=boosterPools(missions.random.signatureUnits[side]).map(pool=>pool.filter(type=>cards.includes(type)));
+    const gearByTier=rarities.map((_,tier)=>Object.keys(equipment)
+      .filter(id=>equipment[id].tier===tier&&!foundRelics.has(id)));
+    const hand=[
+      ...Array.from({length:unitCount},()=>drawDailyCard(unitsByTier,dailyUnitWeights,roll)),
+      ...Array.from({length:boosterPackSize-unitCount},()=>'gear:'+drawDailyCard(gearByTier,dailyGearWeights,roll))
+    ];
+    for(let i=hand.length-1;i>0;i--){
+      const j=roll(i+1);
+      [hand[i],hand[j]]=[hand[j],hand[i]];
+    }
+    bonus.daily={turn:round,cards:hand,choice:null,done:false};
+  }
+  return bonus.daily.done?null:bonus.daily;
+}
+
+function pendingReward(side){
+  if(boosterBonuses?.[side]?.daily?.choice!=null){
+    const daily=pendingDailyBonus(side);
+    if(daily?.choice!=null)return daily;
+  }
+  return pendingBoosterBonus(side)??pendingDailyBonus(side);
+}
+
+function rewardCards(side,bonus){
+  return bonus.cards??shuffledBoosterBonus(side);
 }
 
 function pendingBoosterBonus(side){
@@ -152,8 +219,10 @@ function shuffledBoosterBonus(side){
 }
 
 function boosterBonusDestination(side,type){
+  const existing=signatureUnitInService(side,type);
+  if(existing?.side===side)return {existing};
   if(factionUnitCount(side)>=factionProductionLimit)return {error:'유닛 한도에 도달했습니다. 아군 유닛 수를 줄여 주세요.'};
-  if(signatureInService(side,type))return {error:'같은 특수 유닛이 이미 전장에 있습니다.'};
+  if(existing)return {error:'같은 특수 유닛이 이미 전장에 있습니다.'};
   const headquarters=bases.get(side);
   const ownedHome=propertyStates.get(headquarters)?.owner===side&&!orbitalLockdown(side,headquarters);
   const sea=baseDomain({type})==='sea';
@@ -166,21 +235,52 @@ function boosterBonusDestination(side,type){
   return tile?{tile,site}:{error:propertyStates.get(site).name+' 주변에 배치할 빈칸을 확보하세요.'};
 }
 
-function claimBoosterBonus(side,index){
-  const bonus=pendingBoosterBonus(side);
+function rewardDestination(side,card,target=null){
+  const id=dailyGearId(card);
+  if(!id)return boosterBonusDestination(side,card);
+  if(foundRelics.has(id))return {error:'이미 다른 곳에서 획득한 장비입니다.'};
+  const candidates=own(side).filter(unit=>unit.gear!==id&&!isLamp(unit)
+    &&!unitParalyzed(unit)&&!gearChangeBlock(unit,id));
+  const unequipped=candidates.filter(unit=>!unit.gear);
+  const automated=side!=='blue'||automaticTurn||autoProgress;
+  const eligible=unequipped.length?unequipped:automated
+    ?candidates.filter(unit=>equipment[id].tier>equipment[unit.gear].tier)
+    :candidates;
+  const origin=bases.get(side);
+  const recipient=target?(eligible.includes(target)?target:null)
+    :eligible.reduce((nearest,unit)=>!nearest||distance(unit.tile,origin)<distance(nearest.tile,origin)?unit:nearest,null);
+  return recipient?{recipient,id,eligible}:{error:'이 장비를 장착하거나 교체할 수 있는 아군 유닛이 없습니다.'};
+}
+
+function claimBoosterBonus(side,index,bonus=pendingBoosterBonus(side),target=null){
   if(!bonus||!Number.isInteger(index)||index<0||index>=boosterPackSize)return null;
   if(bonus.choice!==null&&bonus.choice!==index)return null;
-  bonus.choice=index;
-  const type=shuffledBoosterBonus(side)[index];
-  const {tile,site,error}=boosterBonusDestination(side,type);
+  const type=rewardCards(side,bonus)[index];
+  const {tile,site,error,existing,recipient,id}=rewardDestination(side,type,target);
+  if(!bonus.cards||!error)bonus.choice=index;
   if(error)return {type,error};
+  if(recipient){
+    const replaced=recipient.gear;
+    finishEquipmentChoice(recipient,id,replaced);
+    if(equipment[id].tier>=4)foundRelics.add(id);
+    finishBoosterBonus(bonus);
+    return {type,unit:recipient,id,replaced};
+  }
+  if(existing){
+    const before=unitRank(existing);
+    const rank=Math.min(before+1,rankNames.length-1);
+    existing.rank=rank;
+    finishBoosterBonus(bonus);
+    return {type,unit:existing,rank,promoted:rank>before};
+  }
   const unit=deployRecruit(side,type,tile,0);
   finishBoosterBonus(bonus);
   return {type,unit,site};
 }
 
 function finishBoosterBonus(bonus){
-  bonus.claimed++;
+  if(bonus.cards)bonus.done=true;
+  else bonus.claimed++;
   bonus.choice=null;
 }
 
@@ -193,29 +293,44 @@ function openFactionBoosters(side){
       if(!reward?.unit)break;
     }else if(!takeBooster(side))break;
   }
+  const daily=pendingDailyBonus(side);
+  if(!daily)return;
+  const choice=daily.choice??daily.cards.findIndex(type=>!rewardDestination(side,type).error);
+  if(choice>=0)claimBoosterBonus(side,choice,daily);
 }
 
 function renderBoosterBonus(){
   if(revealingBoosterBonus)return;
-  const bonus=pendingBoosterBonus('blue');
+  const bonus=pendingReward('blue');
   const choosing=!!bonus&&pickingBoosterBonus;
   const retry=choosing&&bonus.choice!==null;
+  const daily=!!bonus?.cards;
+  document.querySelector('#booster-bonus-heading').textContent=daily?'이번 턴 무료 보상':'보너스 증원';
+  document.querySelector('#booster-bonus-open-label').textContent=daily?'이번 턴 무료 보상':'보너스 카드 펼치기';
   boosterBonusPanel.hidden=!choosing;
   boosterBonusOpen.hidden=!bonus||choosing;
   boosterBonusOpen.disabled=!!packOpening;
   boosterCard.hidden=choosing;
-  boosterDraw.hidden=!!bonus;
+  boosterDraw.hidden=choosing||!!pendingBoosterBonus('blue');
   boosterBonusCards.hidden=!choosing||retry;
   boosterBonusRetry.hidden=!retry;
   boosterBonusSkip.disabled=!choosing;
   if(!choosing)return;
   if(retry){
-    const type=shuffledBoosterBonus('blue')[bonus.choice];
-    const {error}=boosterBonusDestination('blue',type);
-    boosterBonusNote.textContent=types[type].name+' · '+(error??'지금 배치할 수 있습니다.');
+    const type=rewardCards('blue',bonus)[bonus.choice];
+    const {error}=rewardDestination('blue',type);
+    boosterBonusNote.textContent=rewardName(type)+' · '+(error??'지금 받을 수 있습니다.');
+    boosterBonusRetry.textContent=dailyGearId(type)?'장착할 아군 선택':'선택한 유닛 배치';
     boosterBonusRetry.disabled=!!error;
   }else{
-    boosterBonusNote.textContent='다섯 장 중 한 장을 뒤집으세요. 선택한 유닛이 무료로 배치됩니다.';
+    boosterBonusNote.textContent=daily
+      ?'뒤집힌 다섯 장 중 한 장을 뽑으세요. 장비가 나오면 장착할 아군을 선택할 수 있습니다.'
+      :'다섯 장 중 한 장을 뒤집으세요. 선택한 유닛이 무료로 배치됩니다.';
+    for(const [index,button] of boosterChoices.entries()){
+      clearBonusFlip(button);
+      button.removeAttribute('title');
+      button.setAttribute('aria-label','보너스 카드 '+(index+1)+'번');
+    }
   }
 }
 
@@ -224,22 +339,23 @@ function renderBoosters(){
   boosterButton.hidden=!boosterDraws;
   boosterButton.disabled=phase!=='blue'||turnRunning||autoProgress;
   document.querySelector('#booster-count').textContent=remaining;
-  const hasBonus=!!pendingBoosterBonus('blue');
+  const hasBonus=!!pendingReward('blue');
   boosterButton.classList.toggle('bonus-ready',hasBonus);
   boosterButton.title=hasBonus?'부스트팩 · 보너스 배치 대기':'부스트팩';
   document.querySelector('#booster-title-count').textContent=remaining+'팩';
   if(boosterCard.dataset.tier==='sealed')document.querySelector('#booster-tier').textContent=remaining?'미개봉':'개봉할 팩 없음';
-  const next=5*(Math.floor(round/5)+1);
-  document.querySelector('#booster-schedule').textContent='다음 보급 '+next+'턴 · 5팩';
+  const next=boosterDeliveryInterval*(Math.floor(round/boosterDeliveryInterval)+1);
+  const unlocked=boosterDraws?unlockedCards(boosterDraws.blue):[];
+  const progress=unlocked.length<dailyUnlockMinimum?' · 무료 보상에 유닛 추가 '+unlocked.length+'/'+dailyUnlockMinimum:'';
+  document.querySelector('#booster-schedule').textContent='다음 보급 '+next+'턴 · 5팩'+progress;
   boosterDraw.disabled=!remaining||!!pendingBoosterBonus('blue');
   boosterDraw.setAttribute('aria-disabled',String(!!packOpening));
   boosterDraw.setAttribute('aria-busy',String(!!packOpening));
   renderBoosterBonus();
-  document.querySelector('#booster-collection').textContent=boosterDraws
-    ?[...new Set(['infantry',...boosterDraws.blue])].map(type=>{
-      const rank=productionRank('blue',type);
-      return types[type].name+(rank>startingRank({type})?' ('+rankNames[rank]+')':'');
-    }).join(' · '):'';
+  document.querySelector('#booster-collection').textContent=unlocked.map(type=>{
+    const rank=productionRank('blue',type);
+    return types[type].name+(rank>startingRank({type})?' ('+rankNames[rank]+')':'');
+  }).join(' · ');
 }
 
 function showBoosterCard(card,delivery=null){
@@ -261,11 +377,11 @@ function showBoosterCard(card,delivery=null){
   tier.textContent=card?sideNames.blue+' · '+boosterTiers[card.tier].label+' 카드':'미개봉';
   name.textContent=card?types[type].name:'';
   const facility=card&&(card.tier?'본부':{air:'비행장',sea:'항구',land:'본부·보급창'}[domain({type})]);
-  const result=!card?'':delivery?'delivery':card.promoted?'promotion':card.duplicate?'maximum':'unlock';
+  const result=!card?'':card.promoted?'promotion':card.duplicate?'maximum':delivery?'delivery':'unlock';
   boosterCard.dataset.result=result;
   award.hidden=!result;
-  award.textContent={promotion:'생산 계급 승급',maximum:'최고 계급',unlock:'신규 유닛 해금',delivery:'보너스 유닛 배치'}[result]??'';
-  detail.hidden=result!=='unlock'&&result!=='delivery';
+  award.textContent={promotion:delivery?'특수 유닛 승급':'생산 계급 승급',maximum:'최고 계급',unlock:'신규 유닛 해금',delivery:'보너스 유닛 배치'}[result]??'';
+  detail.hidden=!delivery&&result!=='unlock';
   detail.textContent=delivery??(result==='unlock'?facility+'에서 생산 가능':'');
   rank.hidden=!card?.duplicate;
   rank.replaceChildren();
@@ -313,13 +429,14 @@ function showBoosterCard(card,delivery=null){
 
 function showBoosters(){
   if(!boosterDraws||phase!=='blue'||turnRunning||autoProgress)return;
-  if(!boosterPanel.open)pickingBoosterBonus=!!pendingBoosterBonus('blue');
+  if(!boosterPanel.open)pickingBoosterBonus=pendingReward('blue')?.choice!=null||!!pendingBoosterBonus('blue')
+    ||(!remainingBoosters('blue')&&!!pendingDailyBonus('blue'));
   renderBoosters();
   if(!boosterPanel.open){
     boosterPanel.showModal();
     if(pickingBoosterBonus&&!boosterBonusCards.hidden){
       fanBoosterBonus();
-      boosterChoices[0].focus();
+      (boosterChoices.find(choice=>!choice.disabled)??boosterBonusSkip).focus();
     }else if(pickingBoosterBonus&&!boosterBonusRetry.disabled)boosterBonusRetry.focus();
   }
 }
@@ -344,7 +461,10 @@ function fanBoosterBonus(){
 
 async function revealBoosterBonus(index,type,tier){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||boosterBonusCards.hidden)return;
-  const {style,revealDuration}=boosterTiers[tier];
+  const item=equipment[dailyGearId(type)];
+  const {style,revealDuration}=item
+    ?{style:item.tier===5?'signature':item.tier>=3?'unique':'regular',revealDuration:equipmentRevealTimes[item.tier]}
+    :boosterTiers[tier];
   const button=boosterChoices[index];
   for(const choice of boosterChoices){
     clearBonusFlip(choice);
@@ -352,15 +472,7 @@ async function revealBoosterBonus(index,type,tier){
   }
   boosterBonusCards.dataset.revealing='true';
   button.dataset.revealTier=style;
-  const face=document.createElement('div');
-  face.className='booster-bonus-face';
-  const foil=rewardFoil(boosterTiers[tier].foil);
-  if(foil)face.append(foil);
-  const image=unitIllustrations.get(type)?.image?.cloneNode();
-  if(image){image.alt='';face.append(image);}
-  const label=document.createElement('strong');
-  label.textContent=types[type].name;
-  face.append(label);
+  const face=item?dailyGearFace(type,item):boosterBonusFace(type,tier);
   button.append(face);
 
   const flip=button.animate([
@@ -376,33 +488,111 @@ async function revealBoosterBonus(index,type,tier){
   for(const choice of boosterChoices)clearBonusFlip(choice);
 }
 
-async function resolvePlayerBoosterBonus(index){
+function boosterTier(type){
+  return boosterPools(missions.random.signatureUnits.blue).findIndex(pool=>pool.includes(type));
+}
+
+function boosterBonusFace(type,tier){
+  const face=document.createElement('div');
+  face.className='booster-bonus-face';
+  const foil=rewardFoil(boosterTiers[tier].foil);
+  if(foil)face.append(foil);
+  const image=unitIllustrations.get(type)?.image?.cloneNode();
+  if(image){image.alt='';face.append(image);}
+  const label=document.createElement('strong');
+  label.textContent=types[type].name;
+  face.append(label);
+  return face;
+}
+
+function dailyGearFace(card,item){
+  const face=document.createElement('div');
+  face.className='booster-bonus-face';
+  const image=new Image();
+  image.src=equipmentArt(dailyGearId(card));
+  image.alt='';
+  const label=document.createElement('strong');
+  label.style.color=rarities[item.tier][2];
+  label.textContent=item.name+' · '+rarities[item.tier][0];
+  face.append(image,label);
+  return face;
+}
+
+async function resolvePlayerBoosterBonus(index,target=null){
   if(!boosterPanel.open||!pickingBoosterBonus||revealingBoosterBonus||phase!=='blue'||turnRunning||autoProgress)return;
-  const reward=claimBoosterBonus('blue',index);
+  const bonus=pendingReward('blue');
+  const card=bonus&&rewardCards('blue',bonus)[index];
+  if(!card||(bonus.choice!==null&&bonus.choice!==index))return;
+  if(bonus.cards&&bonus.choice===null){
+    const current=generation;
+    bonus.choice=index;
+    writeCampaign();
+    revealingBoosterBonus=true;
+    boosterBonusSkip.disabled=true;
+    await revealBoosterBonus(index,card,dailyGearId(card)?null:boosterTier(card));
+    if(current!==generation)return;
+    revealingBoosterBonus=false;
+    renderBoosters();
+    if(!boosterPanel.open)return;
+  }
+  if(card&&dailyGearId(card)&&!target){
+    const {eligible,id}=rewardDestination('blue',card);
+    if(!eligible){
+      boosterBonusSkip.focus();
+      return;
+    }
+    showEquipment(id,eligible[0].gear
+      ?'장비를 교체할 아군을 선택하세요. 기존 장비는 전장에 떨어집니다.'
+      :'장비를 받을 아군 유닛을 선택하세요.');
+    for(const unit of eligible){
+      const label=unitDisplayName(unit)+' · '+rankName(unit)+' · '+(unit.tile.y+1)+'행 '+(unit.tile.x+1)+'열'
+        +(unit.gear?' · '+equipment[unit.gear].name+' 교체':'');
+      equipmentChoices.append(equipmentButton(label,()=>{
+        equipmentPanel.close();
+        resolvePlayerBoosterBonus(index,unit);
+      }));
+    }
+    equipmentChoices.firstElementChild.focus();
+    return;
+  }
+  const reward=claimBoosterBonus('blue',index,bonus,target);
   if(!reward)return;
   pickingBoosterBonus=false;
   if(reward.error){
     boosterPanel.close();
-    message=types[reward.type].name+' 배치 대기 · '+reward.error+' 자리를 비운 뒤 부스트팩을 다시 여세요.';
+    message=rewardName(reward.type)+(bonus.cards?' · ':' 배치 대기 · ')+reward.error
+      +(bonus.cards?' 정리한 뒤 다시 선택하세요.':' 자리를 비운 뒤 부스트팩을 다시 여세요.');
     writeCampaign();
     render();
     return;
   }
+  if(reward.id){
+    const item=equipment[reward.id];
+    message=unitDisplayName(reward.unit)+' · '+item.name+' 장착'
+      +(reward.replaced?' · '+equipment[reward.replaced].name+' 드랍':'');
+    writeCampaign();
+    render();
+    fieldSound('loot-'+equipmentRevealSounds[item.tier]);
+    showEquipment(reward.id,message);
+    return;
+  }
 
-  const tier=boosterPools(missions.random.signatureUnits.blue).findIndex(pool=>pool.includes(reward.type));
+  const tier=boosterTier(reward.type);
   const current=generation;
   revealingBoosterBonus=true;
   boosterBonusCards.hidden=false;
   boosterBonusRetry.hidden=true;
   boosterBonusSkip.disabled=true;
-  const location=propertyStates.get(reward.site).name;
+  const detail=reward.site?propertyStates.get(reward.site).name+' · 다음 턴부터 행동'
+    :reward.promoted?'전장 특수 유닛 승급 · '+rankNames[reward.rank-1]+' → '+rankNames[reward.rank]
+    :'전장 특수 유닛 · 최고 계급';
   writeCampaign();
-  message=types[reward.type].name+' · 보너스 배치 완료';
-  fieldSound(tier===2?'booster-special':'booster-unlock');
-  await revealBoosterBonus(index,reward.type,tier);
+  message=types[reward.type].name+' · '+(reward.site?'보너스 배치 완료':detail);
+  fieldSound(reward.promoted?'booster-special-promotion':tier===2?'booster-special':'booster-unlock');
+  if(!bonus.cards)await revealBoosterBonus(index,reward.type,tier);
   if(current!==generation)return;
   revealingBoosterBonus=false;
-  showBoosterCard({type:reward.type,tier},location+' · 다음 턴부터 행동');
+  showBoosterCard({type:reward.type,tier,duplicate:!reward.site,promoted:reward.promoted,rank:reward.rank},detail);
   render();
   if(boosterPanel.open){
     (boosterDraw.disabled?document.querySelector('#boosters-close'):boosterDraw).focus();
@@ -414,23 +604,23 @@ boosterBonusOpen.addEventListener('click',()=>{
   pickingBoosterBonus=true;
   renderBoosterBonus();
   fanBoosterBonus();
-  boosterChoices[0].focus();
+  (boosterChoices.find(choice=>!choice.disabled)??boosterBonusSkip).focus();
 });
 boosterBonusCards.addEventListener('click',event=>{
   const button=event.target.closest('button[data-choice]');
   if(button)resolvePlayerBoosterBonus(Number(button.dataset.choice));
 });
 boosterBonusRetry.addEventListener('click',()=>{
-  const bonus=pendingBoosterBonus('blue');
+  const bonus=pendingReward('blue');
   if(bonus?.choice!=null)resolvePlayerBoosterBonus(bonus.choice);
 });
 boosterBonusSkip.addEventListener('click',()=>{
   if(!boosterPanel.open||!pickingBoosterBonus||revealingBoosterBonus||phase!=='blue'||turnRunning||autoProgress)return;
-  const bonus=pendingBoosterBonus('blue');
+  const bonus=pendingReward('blue');
   if(!bonus)return;
   finishBoosterBonus(bonus);
   pickingBoosterBonus=false;
-  message='보너스 증원을 포기했습니다. 다음 팩을 개봉할 수 있습니다.';
+  message=bonus.cards?'이번 턴 무료 보상을 포기했습니다.':'보너스 증원을 포기했습니다. 다음 팩을 개봉할 수 있습니다.';
   writeCampaign();
   render();
   (boosterDraw.disabled?document.querySelector('#boosters-close'):boosterDraw).focus();

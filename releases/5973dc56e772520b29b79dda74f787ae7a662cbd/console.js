@@ -1,5 +1,16 @@
 'use strict';
 
+const gameVersion=document.querySelector('meta[name="infinity-war-version"]')?.content;
+if(gameVersion){
+  const releaseDate=document.querySelector('meta[name="infinity-war-release-date"]')?.content;
+  const shortVersion=gameVersion.slice(0,12);
+  const versionLabel=releaseDate?releaseDate+' ('+shortVersion+')':shortVersion;
+  for(const label of document.querySelectorAll('[data-game-version]')){
+    label.textContent=versionLabel;
+    label.title=gameVersion;
+  }
+}
+
 const fieldManual=document.querySelector('#field-manual');
 const portrait=document.querySelector('#unit-portrait');
 const selectedUnitArt=document.querySelector('#selected-unit-art');
