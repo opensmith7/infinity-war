@@ -2,8 +2,11 @@
 
 const gameVersion=document.querySelector('meta[name="infinity-war-version"]')?.content;
 if(gameVersion){
+  const releaseDate=document.querySelector('meta[name="infinity-war-release-date"]')?.content;
+  const shortVersion=gameVersion.slice(0,12);
+  const versionLabel=releaseDate?releaseDate+' ('+shortVersion+')':shortVersion;
   for(const label of document.querySelectorAll('[data-game-version]')){
-    label.textContent=gameVersion.slice(0,12);
+    label.textContent=versionLabel;
     label.title=gameVersion;
   }
 }

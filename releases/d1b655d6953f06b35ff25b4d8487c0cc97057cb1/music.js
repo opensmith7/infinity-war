@@ -5,7 +5,6 @@ const musicValue=document.querySelector('#music-value');
 const titleMusicHint=document.querySelector('#title-music-hint');
 const musicKey='iron-front:music:1';
 const musicFadeMs=700;
-const musicLevels={title:.8,field:.54,battle:.72,contact:.48};
 const musicTracks=new Map();
 let musicVolume=Number(musicControl.defaultValue), musicUnlocked=false, musicScene=null, musicFrame=0;
 let musicThreat=false, musicContact=false;
@@ -15,14 +14,14 @@ try{
 }catch{}
 
 function gainMusic(track){
-  track.audio.volume=track.mix*track.level*musicVolume/100;
+  track.audio.volume=track.mix*musicVolume/100;
 }
 
 function getMusicTrack(name){
   if(musicTracks.has(name))return musicTracks.get(name);
   const audio=new Audio('media/music/'+name+'.mp3');
   audio.loop=name!=='contact';
-  const track={audio,level:musicLevels[name],mix:0};
+  const track={audio,mix:0};
   gainMusic(track);
   if(name==='contact'){
     const finish=()=>{

@@ -17,6 +17,7 @@ const theaterRecruits=[
 const allRecruits=[...recruits,...theaterRecruits];
 const firstSignatureCost=100;
 const repeatSignatureCost=500;
+const goldLimit=500;
 const deitySummonLimit=7;
 const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 시 완전 회복'];
 const wukongRecruit=['wukong',45,'공중 · 여의봉 1~2칸 · 지상 분신 소환'];
@@ -103,7 +104,7 @@ function income(side){
 }
 
 function collectIncome(side){
-  if(treasury)treasury[side]+=income(side);
+  if(treasury)treasury[side]=Math.min(goldLimit,treasury[side]+income(side));
 }
 
 function serviceUsed(tile){
@@ -179,7 +180,7 @@ function secureProperty(property,side){
   if(territoryVictory()){
     message=notice;
     if(defeated&&defeated!==side&&factionDefeated(defeated)){
-      eliminateFaction(defeated,side,'마지막 점령지 '+property.name+' 상실');
+      eliminateFaction(defeated,side,'마지막 '+(headquartersRequired()?'본부 ':'점령지 ')+property.name+' 상실');
     }
     return effectNotice;
   }
@@ -204,7 +205,7 @@ function neutralizeDeitySite(side){
   property.progress=0;
   const notice=sideNames[side]+' · 신이 '+property.name+' 중립화';
   if(territoryVictory()&&factionDefeated(formerOwner)){
-    eliminateFaction(formerOwner,side,'마지막 점령지 '+property.name+' 중립화');
+    eliminateFaction(formerOwner,side,'마지막 '+(headquartersRequired()?'본부 ':'점령지 ')+property.name+' 중립화');
     return phase==='done'?message:notice+' · '+message;
   }
   return notice;
@@ -266,10 +267,12 @@ function launchTile(tile,type,adjacentOnly=false,avoidFlood=false){
   return tile.neighbors.find(fits);
 }
 
-function signatureInService(side,type){
-  return types[type].signature&&units.some(unit=>[unit,unit.cargo].some(member=>
-    member?.type===type&&(member.signatureOrigin??member.side)===side&&member.ceoCompany==null));
+function signatureUnitInService(side,type){
+  if(!types[type].signature)return null;
+  return units.flatMap(unit=>[unit,unit.cargo]).find(member=>
+    member?.type===type&&(member.signatureOrigin??member.side)===side&&member.ceoCompany==null);
 }
+const signatureInService=(side,type)=>!!signatureUnitInService(side,type);
 
 const factionProductionLimit=30;
 function factionUnitCount(side,matches=null){
@@ -439,6 +442,7 @@ function renderFactionStrength(){
 function renderEconomy(){
   if(!treasury){propertyInfo.textContent='';return;}
   creditBalance.textContent=treasury.blue+' G';
+  creditBalance.title='보유 골드 상한 '+goldLimit+' G';
   document.querySelector('#production-balance').textContent=treasury.blue+' G';
   document.querySelector('#income-reading').textContent='+'+income('blue');
   const active=activeFactions();

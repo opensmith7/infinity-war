@@ -202,8 +202,7 @@ function resumeSavedTurn(preset=null){
   reset(preset);
   round=snapshot.round;
   restoreSquadOrders(snapshot.squadOrders);
-  treasury.blue=snapshot.funds.blue;
-  treasury.red=snapshot.funds.red;
+  for(const side of factions)treasury[side]=Math.min(goldLimit,snapshot.funds[side]);
   for(let i=0;i<tiles.length;i++)tiles[i].key=snapshot.terrain[i];
   units=snapshot.units.map(({type,side,hp,capacity,drainGrowth,deitySummon,rank,squad,ceoCompany,position,moved=false,fired=false})=>({
     type,side,hp,capacity,drainGrowth,deitySummon,rank,squad,ceoCompany,tile:tiles[position],moved,fired,cargo:null
