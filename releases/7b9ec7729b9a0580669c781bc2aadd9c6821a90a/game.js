@@ -764,7 +764,7 @@ function disembark(transport,tile){
   transport.fired=true;
   const mode=types[transport.type].transport;
   message=(mode==='universal'?unitDisplayName(passenger)+' 하차 완료.':mode==='air'?'항공기가 출격했습니다.':mode==='beach'?'보병이 상륙했습니다.':'보병이 하차했습니다.')
-    +' 다음 턴부터 행동할 수 있습니다.';
+    +' · 다음 턴부터 행동할 수 있습니다.';
   checkCapture(passenger);
 }
 function wukongCloneTile(unit){
