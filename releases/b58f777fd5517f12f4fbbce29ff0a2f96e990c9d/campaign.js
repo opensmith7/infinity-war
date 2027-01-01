@@ -42,7 +42,7 @@ function validateCampaign(record){
     ||purchases.some(side=>typeof side!=='string'||!Object.hasOwn(config.signatureUnits,side))))return false;
   const draws=savedBoosterDraws(snapshot);
   if(draws!==undefined&&!validBoosterDraws(draws,config,snapshot.round))return false;
-  if(snapshot.boosterBonuses!==undefined&&!validBoosterBonuses(snapshot.boosterBonuses,draws))return false;
+  if(snapshot.boosterBonuses!==undefined&&!validBoosterBonuses(snapshot.boosterBonuses,draws,snapshot.round))return false;
   if(record.original!==config.field.join('')
     ||!validSnapshot(snapshot,'random',null,config,1)||!Array.isArray(snapshot.services))return false;
   const propertyPositions=new Set(snapshot.sites.map(({position})=>position));
@@ -166,7 +166,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
   foundRelics=new Set(snapshot.relics);
   fieldGear=new Map(snapshot.droppedGear.map(({position,id})=>[tiles[position],id]));
   restoreSquadOrders(snapshot.squadOrders);
-  treasury={...snapshot.funds};
+  for(const side of factions)treasury[side]=Math.min(goldLimit,snapshot.funds[side]);
   for(let i=0;i<tiles.length;i++)tiles[i].key=snapshot.terrain[i];
   restoreFlood();
   for(const tile of propertyStates.keys())if(tile.flooded)propertyStates.delete(tile);
@@ -188,6 +188,15 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
   selected=snapshot.selection===null?null:at(tiles[snapshot.selection]);
   inspecting=!!selected;
   message='저장된 작전을 이어갑니다.';
+  if(headquartersRequired()){
+    const survivors=activeFactions();
+    const owners=new Set([...propertyStates.values()].map(site=>site.owner));
+    for(const side of factions){
+      if(!survivors.includes(side)&&(owners.has(side)||own(side).length)){
+        eliminateFaction(side,survivors[0],'보유 본부가 없습니다.');
+      }
+    }
+  }
   resetMusicThreat();
   render();
   showTile(selected?.tile??cursor);
