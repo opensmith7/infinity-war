@@ -1,6 +1,6 @@
 'use strict';
 
-const soundToggle = document.querySelector('#sound-toggle');
+const soundToggles = document.querySelectorAll('#sound-toggle, #title-sound-toggle');
 const volumeControl = document.querySelector('#sound-volume');
 const soundValue = document.querySelector('#sound-value');
 const soundKey = 'iron-front:sound:1';
@@ -23,10 +23,13 @@ function effectsLevel(){
 }
 
 function applySoundSettings(){
-  soundToggle.setAttribute('aria-pressed',String(soundSettings.muted));
-  soundToggle.setAttribute('aria-label',soundSettings.muted?'전체 음소거 해제':'전체 음소거');
-  soundToggle.title=soundSettings.muted?'전체 음소거 해제':'전체 음소거';
-  paintGlyph(soundToggle.querySelector('canvas'),soundSettings.muted?'mute':'sound');
+  const label=soundSettings.muted?'전체 음소거 해제':'전체 음소거';
+  for(const button of soundToggles){
+    button.setAttribute('aria-pressed',String(soundSettings.muted));
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    paintGlyph(button.querySelector('canvas'),soundSettings.muted?'mute':'sound');
+  }
   volumeControl.value=soundSettings.volume;
   soundValue.textContent=soundSettings.volume+'%';
   const level=effectsLevel();
@@ -66,7 +69,7 @@ function unlockSound(event){
 document.addEventListener('pointerdown',unlockSound,{passive:true});
 document.addEventListener('pointerup',unlockSound,{passive:true});
 document.addEventListener('keydown',unlockSound);
-soundToggle.addEventListener('click',()=>{
+for(const button of soundToggles)button.addEventListener('click',()=>{
   soundSettings.muted=!soundSettings.muted;
   applySoundSettings();
   storeSoundSettings();

@@ -20,6 +20,7 @@ const factionUniqueRecruits={
 const boosterPanel=document.querySelector('#boosters');
 const boosterButton=document.querySelector('#boosters-open');
 const boosterDraw=document.querySelector('#booster-draw');
+const boosterDrawAll=document.querySelector('#booster-draw-all');
 const boosterCard=document.querySelector('#booster-card');
 const boosterBonusPanel=document.querySelector('#booster-bonus');
 const boosterBonusCards=document.querySelector('#booster-bonus-cards');
@@ -29,7 +30,7 @@ const boosterBonusSkip=document.querySelector('#booster-bonus-skip');
 const boosterBonusNote=document.querySelector('#booster-bonus-note');
 const boosterChoices=[...boosterBonusCards.querySelectorAll('button')];
 let boosterDraws=null, boosterBonuses=null, pickingBoosterBonus=false, revealingBoosterBonus=false;
-let packOpening=null;
+let packOpening=null, bulkOpening=null;
 
 function boosterPools(signature){
   return [
@@ -46,6 +47,7 @@ function resetBoosters(enabled){
   pickingBoosterBonus=false;
   revealingBoosterBonus=false;
   packOpening=null;
+  bulkOpening=null;
   delete boosterBonusCards.dataset.revealing;
   for(const choice of boosterChoices)clearBonusFlip(choice);
   showBoosterCard(null);
@@ -309,9 +311,10 @@ function renderBoosterBonus(){
   document.querySelector('#booster-bonus-open-label').textContent=daily?'이번 턴 무료 보상':'보너스 카드 펼치기';
   boosterBonusPanel.hidden=!choosing;
   boosterBonusOpen.hidden=!bonus||choosing;
-  boosterBonusOpen.disabled=!!packOpening;
+  boosterBonusOpen.disabled=!!packOpening||!!bulkOpening;
   boosterCard.hidden=choosing;
   boosterDraw.hidden=choosing||!!pendingBoosterBonus('blue');
+  boosterDrawAll.hidden=boosterDraw.hidden;
   boosterBonusCards.hidden=!choosing||retry;
   boosterBonusRetry.hidden=!retry;
   boosterBonusSkip.disabled=!choosing;
@@ -319,7 +322,9 @@ function renderBoosterBonus(){
   if(retry){
     const type=rewardCards('blue',bonus)[bonus.choice];
     const {error}=rewardDestination('blue',type);
-    boosterBonusNote.textContent=rewardName(type)+' · '+(error??'지금 받을 수 있습니다.');
+    boosterBonusNote.textContent=rewardName(type)+' · '+(error
+      ?error+' 창을 닫고 정리한 뒤 다시 열거나 보너스를 포기할 수 있습니다.'
+      :'지금 받을 수 있습니다.');
     boosterBonusRetry.textContent=dailyGearId(type)?'장착할 아군 선택':'선택한 유닛 배치';
     boosterBonusRetry.disabled=!!error;
   }else{
@@ -348,7 +353,9 @@ function renderBoosters(){
   const unlocked=boosterDraws?unlockedCards(boosterDraws.blue):[];
   const progress=unlocked.length<dailyUnlockMinimum?' · 무료 보상에 유닛 추가 '+unlocked.length+'/'+dailyUnlockMinimum:'';
   document.querySelector('#booster-schedule').textContent='다음 보급 '+next+'턴 · 5팩'+progress;
-  boosterDraw.disabled=!remaining||!!pendingBoosterBonus('blue');
+  boosterDraw.disabled=!!bulkOpening||!remaining||!!pendingBoosterBonus('blue');
+  boosterDrawAll.disabled=boosterDraw.disabled||!!packOpening;
+  document.querySelector('#booster-draw-all-label').textContent=bulkOpening?'연속 개봉 중':'한 번에 개봉';
   boosterDraw.setAttribute('aria-disabled',String(!!packOpening));
   boosterDraw.setAttribute('aria-busy',String(!!packOpening));
   renderBoosterBonus();
@@ -518,7 +525,7 @@ function dailyGearFace(card,item){
   return face;
 }
 
-async function resolvePlayerBoosterBonus(index,target=null){
+async function resolvePlayerBoosterBonus(index){
   if(!boosterPanel.open||!pickingBoosterBonus||revealingBoosterBonus||phase!=='blue'||turnRunning||autoProgress)return;
   const bonus=pendingReward('blue');
   const card=bonus&&rewardCards('blue',bonus)[index];
@@ -535,12 +542,14 @@ async function resolvePlayerBoosterBonus(index,target=null){
     renderBoosters();
     if(!boosterPanel.open)return;
   }
-  if(card&&dailyGearId(card)&&!target){
+  if(dailyGearId(card)){
     const {eligible,id}=rewardDestination('blue',card);
     if(!eligible){
       boosterBonusSkip.focus();
       return;
     }
+    boosterPanel.close();
+    pickingBoosterBonus=false;
     showEquipment(id,eligible[0].gear
       ?'장비를 교체할 아군을 선택하세요. 기존 장비는 전장에 떨어집니다.'
       :'장비를 받을 아군 유닛을 선택하세요.');
@@ -548,35 +557,37 @@ async function resolvePlayerBoosterBonus(index,target=null){
       const label=unitDisplayName(unit)+' · '+rankName(unit)+' · '+(unit.tile.y+1)+'행 '+(unit.tile.x+1)+'열'
         +(unit.gear?' · '+equipment[unit.gear].name+' 교체':'');
       equipmentChoices.append(equipmentButton(label,()=>{
-        equipmentPanel.close();
-        resolvePlayerBoosterBonus(index,unit);
+        const reward=claimBoosterBonus('blue',index,bonus,unit);
+        if(!reward?.id){
+          equipmentPanel.close();
+          showBoosters();
+          return;
+        }
+        const item=equipment[id];
+        message=unitDisplayName(unit)+' · '+item.name+' 장착'
+          +(reward.replaced?' · '+equipment[reward.replaced].name+' 드랍':'');
+        writeCampaign();
+        render();
+        fieldSound('loot-'+equipmentRevealSounds[item.tier]);
+        showEquipment(id,message);
       }));
     }
+    equipmentChoices.append(equipmentButton('장비 포기',()=>{
+      equipmentPanel.close();
+      forfeitPlayerBonus(bonus);
+    }));
     equipmentChoices.firstElementChild.focus();
     return;
   }
-  const reward=claimBoosterBonus('blue',index,bonus,target);
+  const reward=claimBoosterBonus('blue',index,bonus);
   if(!reward)return;
-  pickingBoosterBonus=false;
   if(reward.error){
-    boosterPanel.close();
-    message=rewardName(reward.type)+(bonus.cards?' · ':' 배치 대기 · ')+reward.error
-      +(bonus.cards?' 정리한 뒤 다시 선택하세요.':' 자리를 비운 뒤 부스트팩을 다시 여세요.');
     writeCampaign();
     render();
+    boosterBonusSkip.focus();
     return;
   }
-  if(reward.id){
-    const item=equipment[reward.id];
-    message=unitDisplayName(reward.unit)+' · '+item.name+' 장착'
-      +(reward.replaced?' · '+equipment[reward.replaced].name+' 드랍':'');
-    writeCampaign();
-    render();
-    fieldSound('loot-'+equipmentRevealSounds[item.tier]);
-    showEquipment(reward.id,message);
-    return;
-  }
-
+  pickingBoosterBonus=false;
   const tier=boosterTier(reward.type);
   const current=generation;
   revealingBoosterBonus=true;
@@ -594,18 +605,21 @@ async function resolvePlayerBoosterBonus(index,target=null){
   revealingBoosterBonus=false;
   showBoosterCard({type:reward.type,tier,duplicate:!reward.site,promoted:reward.promoted,rank:reward.rank},detail);
   render();
+  if(bulkOpening){resumeBulkOpening();return;}
   if(boosterPanel.open){
     (boosterDraw.disabled?document.querySelector('#boosters-close'):boosterDraw).focus();
   }
 }
 
-boosterButton.addEventListener('click',showBoosters);
-boosterBonusOpen.addEventListener('click',()=>{
+function chooseBoosterBonus(){
   pickingBoosterBonus=true;
   renderBoosterBonus();
   fanBoosterBonus();
   (boosterChoices.find(choice=>!choice.disabled)??boosterBonusSkip).focus();
-});
+}
+
+boosterButton.addEventListener('click',showBoosters);
+boosterBonusOpen.addEventListener('click',chooseBoosterBonus);
 boosterBonusCards.addEventListener('click',event=>{
   const button=event.target.closest('button[data-choice]');
   if(button)resolvePlayerBoosterBonus(Number(button.dataset.choice));
@@ -614,21 +628,31 @@ boosterBonusRetry.addEventListener('click',()=>{
   const bonus=pendingReward('blue');
   if(bonus?.choice!=null)resolvePlayerBoosterBonus(bonus.choice);
 });
+function forfeitPlayerBonus(bonus){
+  finishBoosterBonus(bonus);
+  pickingBoosterBonus=false;
+  const hasRewards=remainingBoosters('blue')>0||!!pendingReward('blue');
+  message=bonus.cards?'이번 턴 무료 보상을 포기했습니다.':'보너스 증원을 포기했습니다.';
+  writeCampaign();
+  if(!hasRewards)boosterPanel.close();
+  render();
+  if(bulkOpening&&boosterPanel.open){resumeBulkOpening();return;}
+  if(hasRewards){
+    if(!boosterPanel.open)showBoosters();
+    if(!boosterDraw.hidden&&!boosterDraw.disabled)boosterDraw.focus();
+    else if(!boosterBonusOpen.hidden)boosterBonusOpen.focus();
+  }
+}
+
 boosterBonusSkip.addEventListener('click',()=>{
   if(!boosterPanel.open||!pickingBoosterBonus||revealingBoosterBonus||phase!=='blue'||turnRunning||autoProgress)return;
   const bonus=pendingReward('blue');
-  if(!bonus)return;
-  finishBoosterBonus(bonus);
-  pickingBoosterBonus=false;
-  message=bonus.cards?'이번 턴 무료 보상을 포기했습니다.':'보너스 증원을 포기했습니다. 다음 팩을 개봉할 수 있습니다.';
-  writeCampaign();
-  render();
-  (boosterDraw.disabled?document.querySelector('#boosters-close'):boosterDraw).focus();
+  if(bonus)forfeitPlayerBonus(bonus);
 });
-boosterDraw.addEventListener('click',async()=>{
-  if(!boosterPanel.open||packOpening||revealingBoosterBonus||phase!=='blue'||turnRunning||autoProgress)return;
+async function openBoosterPack(){
+  if(!boosterPanel.open||packOpening||revealingBoosterBonus||phase!=='blue'||turnRunning||autoProgress)return false;
   const card=takeBooster('blue');
-  if(!card)return;
+  if(!card)return false;
   fieldSound(card.tier===2?(card.promoted?'booster-special-promotion':'booster-special')
     :card.promoted?'booster-promotion':card.duplicate?'command':'booster-unlock');
   const opening=showBoosterCard(card);
@@ -637,11 +661,40 @@ boosterDraw.addEventListener('click',async()=>{
   render();
   if(opening){
     await opening.finished.catch(()=>{});
-    if(packOpening!==opening)return;
+    if(packOpening!==opening)return false;
     packOpening=null;
     renderBoosters();
   }
-  if(!boosterPanel.open)return;
+  return true;
+}
+
+async function resumeBulkOpening(){
+  const run=bulkOpening;
+  if(!run)return;
+  while(bulkOpening===run&&boosterPanel.open){
+    if(pendingBoosterBonus('blue')){
+      chooseBoosterBonus();
+      return;
+    }
+    if(!await openBoosterPack())break;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)await new Promise(resolve=>setTimeout(resolve,180));
+  }
+  if(bulkOpening!==run)return;
+  bulkOpening=null;
+  renderBoosters();
+  if(boosterPanel.open)(boosterBonusOpen.hidden?document.querySelector('#boosters-close'):boosterBonusOpen).focus();
+}
+
+boosterPanel.addEventListener('close',()=>{
+  if(!boosterPanel.open)bulkOpening=null;
+});
+boosterDrawAll.addEventListener('click',()=>{
+  if(bulkOpening||boosterDrawAll.disabled||!boosterPanel.open)return;
+  bulkOpening=Symbol();
+  resumeBulkOpening();
+});
+boosterDraw.addEventListener('click',async()=>{
+  if(bulkOpening||!await openBoosterPack()||!boosterPanel.open)return;
   if(!boosterBonusOpen.hidden)boosterBonusOpen.focus();
   else if(boosterDraw.disabled)document.querySelector('#boosters-close').focus();
 });

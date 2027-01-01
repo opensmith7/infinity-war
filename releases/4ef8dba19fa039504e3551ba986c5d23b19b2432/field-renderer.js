@@ -238,7 +238,7 @@ function drawOrdersAndStatus(ctx,entry,view,[pieceX,pieceY],pose){
     polygon(ctx,[[x+28,y+24],[x+36,y+32],[x+28,y+40],[x+20,y+32]],color);
     polygon(ctx,[[x+28,y+27],[x+32,y+32],[x+28,y+37],[x+24,y+32]],'#fff4df');
   }
-  if(entry.marker&&!entry.treasure&&!entry.dropped)tileBadge(ctx,entry.marker,x+28,y+11,labelSize+1,'#163546','#e5fff5');
+  if(entry.marker&&!entry.treasure&&!entry.dropped)tileBadge(ctx,gameText(entry.marker),x+28,y+11,labelSize+1,'#163546','#e5fff5');
   if(entry.forecast){
     const {defenderLoss,attackerLoss}=entry.forecast;
     const tint=defenderLoss>attackerLoss?['#154b40','#e7ffdb']
@@ -247,7 +247,9 @@ function drawOrdersAndStatus(ctx,entry,view,[pieceX,pieceY],pose){
   }
   if(entry.unit){
     const {unit,done,property}=entry;
-    const mark=unitParalyzed(unit)?'멈춤':isLamp(unit)?'등':hasFlightGear(unit)?'▲':done?'✓':types[unit.type].mark??types[unit.type].name[0];
+    const type=types[unit.type];
+    const unitMark=gameLanguage==='ko'?type.mark??type.name[0]:gameText(type.name).slice(0,gameLanguage==='en'?2:1);
+    const mark=unitParalyzed(unit)?'⏸':isLamp(unit)?'◈':hasFlightGear(unit)?'▲':done?'✓':unitMark;
     const badgeX=pieceX+28, badgeY=pieceY+(property?44:55);
     const width=tileBadge(ctx,mark+' '+unit.hp,badgeX,badgeY,unit.gear?labelSize*.83:labelSize,
       (unitAllegianceColors[unit.side]??'#eee3b0')+'80','#14232a',rankInsignia(unitRank(unit)),unit.gear);
@@ -261,7 +263,7 @@ function drawOrdersAndStatus(ctx,entry,view,[pieceX,pieceY],pose){
     const site=entry.property;
     const color=sideInk[site.owner]??'#c2cec8';
     const locked=orbitalLockdown(site.owner,entry.tile);
-    const text=locked?'마비':site.progress?'⚑ '+site.progress+'/2':(site.marker??(!site.owner?'○':entry.readyWorkshop?'⚑+':'⚑'));
+    const text=locked?'⏸':site.progress?'⚑ '+site.progress+'/2':(site.marker??(!site.owner?'○':entry.readyWorkshop?'⚑+':'⚑'));
     tileBadge(ctx,text,x+28,y+60,labelSize,locked?'#713b21':site.progress?'#624429':'#152c3cea',color);
   }
 }
@@ -346,3 +348,5 @@ motionPreference.addEventListener('change',requestFieldFrame);
 
 document.addEventListener('visibilitychange',requestFieldFrame);
 document.addEventListener('close',requestFieldFrame,true);
+
+document.addEventListener('game-language-change',()=>requestFieldFrame());
