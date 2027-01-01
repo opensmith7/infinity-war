@@ -5,6 +5,8 @@ const musicValue=document.querySelector('#music-value');
 const titleMusicHint=document.querySelector('#title-music-hint');
 const musicKey='iron-front:music:1';
 const musicFadeMs=700;
+const campaignMusicTracks=['field','field-midgame','field-flood','ending'];
+const midgameMusicStart=20;
 const musicTracks=new Map();
 let musicVolume=Number(musicControl.defaultValue), musicUnlocked=false, musicScene=null, musicFrame=0;
 let musicThreat=false, musicContact=false;
@@ -20,7 +22,8 @@ function gainMusic(track){
 function getMusicTrack(name){
   if(musicTracks.has(name))return musicTracks.get(name);
   const audio=new Audio('media/music/'+name+'.mp3');
-  audio.loop=name!=='contact';
+  if(name==='ending')audio.preload='auto';
+  audio.loop=name!=='contact'&&name!=='ending';
   const track={audio,mix:0};
   gainMusic(track);
   if(name==='contact'){
@@ -40,7 +43,7 @@ function getMusicTrack(name){
 }
 
 function playMusicTrack(track){
-  if(!track.audio.paused)return;
+  if(!track.audio.paused||track.audio.ended)return;
   track.audio.play().then(()=>{
     musicUnlocked=true;
     titleMusicHint.hidden=true;
@@ -82,6 +85,11 @@ function atTitleMusic(){
   return titleScreen.open||(fromTitle&&savedCampaignsPanel.open);
 }
 
+function fieldMusicScene(){
+  if(floodDepth!==null&&round>=floodStart)return 'field-flood';
+  return round>=midgameMusicStart?'field-midgame':'field';
+}
+
 function syncMusic(){
   const title=atTitleMusic();
   if((!musicUnlocked&&!title)||soundSettings.muted||!musicVolume||document.hidden){
@@ -104,12 +112,12 @@ function syncMusic(){
     mixMusic('battle');
   }else if(phase==='done'){
     musicContact=false;
-    mixMusic(null);
+    mixMusic('ending');
   }else if(musicContact&&!autoProgress&&!automaticTurn){
     mixMusic('contact');
   }else{
     musicContact=false;
-    mixMusic('field');
+    mixMusic(fieldMusicScene());
   }
 }
 
@@ -124,11 +132,14 @@ function hasMusicThreat(){
 function resetMusicThreat(){
   musicContact=false;
   musicThreat=hasMusicThreat();
-  const field=musicTracks.get('field');
-  if(field)field.audio.currentTime=0;
+  for(const name of campaignMusicTracks){
+    const track=musicTracks.get(name);
+    if(track)track.audio.currentTime=0;
+  }
 }
 
 function updateMusic(){
+  if(musicUnlocked&&!atTitleMusic())getMusicTrack('ending');
   if(atTitleMusic()||phase==='done'){
     syncMusic();
     return;
