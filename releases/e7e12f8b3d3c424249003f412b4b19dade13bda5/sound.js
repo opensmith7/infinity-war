@@ -5,13 +5,12 @@ const volumeControl = document.querySelector('#sound-volume');
 const soundValue = document.querySelector('#sound-value');
 const soundKey = 'iron-front:sound:1';
 let soundSettings={muted:false,volume:Number(volumeControl.defaultValue)};
-let audio, audioGain, movementGain, noiseBuffer;
+let audio, audioGain, sampleGain, noiseBuffer;
 const lastSound=new Map();
-const playingSamples=new Set();
-const sampleGains=new WeakMap();
-const movementBuffers=new Map();
-const movementVoices=new Map();
-let movementDecodingStarted=false;
+const sampleBuffers=new Map();
+const sampleVoices=new Set();
+const movementSamples=new Set(['move','move-track','move-air','move-sea']);
+let sampleDecodingStarted=false;
 const peakTrims={fire:.56,'armor-shot':.56,defeat:.56,debris:.71,'move-sea':.71,'move-track':.71};
 try{
   const saved=JSON.parse(localStorage.getItem(soundKey));
@@ -36,9 +35,8 @@ function applySoundSettings(){
   volumeControl.value=soundSettings.volume;
   soundValue.textContent=soundSettings.volume+'%';
   const level=effectsLevel();
-  for(const sample of playingSamples)sample.volume=level*sampleGains.get(sample);
   if(audioGain)audioGain.gain.setTargetAtTime(level,audio.currentTime,.012);
-  if(movementGain)movementGain.gain.value=level;
+  if(sampleGain)sampleGain.gain.value=level;
 }
 function storeSoundSettings(){
   try{localStorage.setItem(soundKey,JSON.stringify(soundSettings));}catch{}
@@ -51,8 +49,8 @@ function unlockSound(event){
     try{
       audio=new Audio();
       audioGain=audio.createGain();
-      movementGain=audio.createGain();
-      movementGain.connect(audio.destination);
+      sampleGain=audio.createGain();
+      sampleGain.connect(audio.destination);
       const limiter=audio.createDynamicsCompressor();
       limiter.threshold.value=-1;
       limiter.knee.value=0;
@@ -71,7 +69,7 @@ function unlockSound(event){
     }
   }
   if(audio.state!=='running')audio.resume().catch(()=>{});
-  prepareMovementSounds();
+  prepareEffectSamples();
 }
 document.addEventListener('pointerdown',unlockSound,{passive:true});
 document.addEventListener('pointerup',unlockSound,{passive:true});
@@ -214,17 +212,17 @@ function soundReady(){
   return audioGain&&audio.state==='running'&&!soundSettings.muted&&soundSettings.volume;
 }
 
-function prepareMovementSounds(){
-  if(movementDecodingStarted)return;
-  movementDecodingStarted=true;
-  for(const [name,data] of Object.entries(movementAudioData)){
+function prepareEffectSamples(){
+  if(sampleDecodingStarted)return;
+  sampleDecodingStarted=true;
+  for(const [name,data] of Object.entries(effectAudioData)){
     const bytes=Uint8Array.from(atob(data),character=>character.charCodeAt(0));
-    audio.decodeAudioData(bytes.buffer).then(buffer=>movementBuffers.set(name,buffer)).catch(()=>{});
+    audio.decodeAudioData(bytes.buffer).then(buffer=>sampleBuffers.set(name,buffer)).catch(()=>{});
   }
 }
 
-function playMovementSound(name,fallback){
-  const buffer=movementBuffers.get(name);
+function playSample(name,fallback){
+  const buffer=sampleBuffers.get(name);
   if(!buffer){
     fallback();
     return;
@@ -233,45 +231,29 @@ function playMovementSound(name,fallback){
   const trim=audio.createGain();
   trim.gain.value=peakTrims[name]??1;
   source.buffer=buffer;
-  source.connect(trim).connect(movementGain);
-  movementVoices.get(name)?.stop();
-  movementVoices.set(name,source);
+  source.connect(trim).connect(sampleGain);
+  function stopVoice(voice){
+    sampleVoices.delete(voice);
+    voice.source.stop();
+  }
+  if(movementSamples.has(name)){
+    const previous=[...sampleVoices].find(voice=>voice.name===name);
+    if(previous)stopVoice(previous);
+  }
+  if(sampleVoices.size>=8)stopVoice(sampleVoices.values().next().value);
+
+  const voice={name,source,trim};
+  sampleVoices.add(voice);
   source.onended=()=>{
     source.disconnect();
     trim.disconnect();
-    if(movementVoices.get(name)===source)movementVoices.delete(name);
+    sampleVoices.delete(voice);
   };
   source.start();
-}
-
-// Local media elements also support opening index.html directly.
-function playSample(name,fallback){
-  if(playingSamples.size>=8){
-    const oldest=playingSamples.values().next().value;
-    oldest.pause();
-    playingSamples.delete(oldest);
-  }
-  const sample=new Audio('media/sound/'+name+'.mp3');
-  const gain=peakTrims[name]??1;
-  sampleGains.set(sample,gain);
-  sample.volume=effectsLevel()*gain;
-  playingSamples.add(sample);
-  const release=()=>playingSamples.delete(sample);
-  sample.addEventListener('ended',release,{once:true});
-  sample.play().catch(()=>{
-    if(release()&&soundReady())fallback?.();
-  });
+  return source;
 }
 
 const volleySamples={dragon:'fire',colossus:'debris',sentinel:'armor-shot'};
-const fieldSamples={
-  victory:'victory',defeat:'defeat',flood:'flood',turn:'turn',build:'build',construction:'construction',
-  'booster-unlock':'booster-unlock','booster-promotion':'booster-promotion','booster-special':'booster-special',
-  'booster-special-promotion':'booster-special-promotion',
-  'loot-common':'loot-common','loot-uncommon':'loot-uncommon','loot-rare':'loot-rare',
-  'loot-epic':'loot-epic','loot-unique':'loot-unique','loot-legendary':'loot-legendary'
-};
-
 Object.assign(effects,{
   'move-air':t=>{burst(t,.16,2300,.20);tone(t,.15,150,260,.15,'triangle');},
   'move-sea':t=>{burst(t,.19,880,.23);burst(t+.085,.13,1450,.12);},
@@ -318,12 +300,11 @@ function battleSound(type,effect){
 
 function fieldSound(event){
   if((automaticTurn||delegating)&&event!=='auto-off')return;
-  if(!soundReady()||(!Object.hasOwn(effects,event)&&!Object.hasOwn(fieldSamples,event)))return;
+  if(!soundReady()||(!Object.hasOwn(effects,event)&&!Object.hasOwn(effectAudioData,event)))return;
   const now=audio.currentTime;
   if(now-(lastSound.get(event)??-1)<.12)return;
   lastSound.set(event,now);
   const fallback=()=>effects[event]?.(audio.currentTime+.006);
-  if(Object.hasOwn(movementAudioData,event))playMovementSound(event,fallback);
-  else if(fieldSamples[event])playSample(fieldSamples[event],fallback);
+  if(Object.hasOwn(effectAudioData,event))playSample(event,fallback);
   else fallback();
 }

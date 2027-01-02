@@ -99,6 +99,7 @@ function createCampaignRecord(){
   const orbitals=savedOrbitals();
   const snapshot={
     ...(campaignAlienFaction?{alienFaction:true}:{}),
+    ...(floodStoppedAt===null?{}:{floodStoppedAt}),
     ...(orbitals.length?{orbitals}:{}),
     ...(signaturePurchases.size?{signaturePurchases:[...signaturePurchases]}:{}),
     ...(boosterDraws?{boosterDraws:structuredClone(boosterDraws),boosterBonuses:structuredClone(boosterBonuses)}:{}),
@@ -168,6 +169,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
   restoreSquadOrders(snapshot.squadOrders);
   for(const side of factions)treasury[side]=Math.min(goldLimit,snapshot.funds[side]);
   for(let i=0;i<tiles.length;i++)tiles[i].key=snapshot.terrain[i];
+  floodStoppedAt=snapshot.floodStoppedAt??null;
   restoreFlood();
   for(const tile of propertyStates.keys())if(tile.flooded)propertyStates.delete(tile);
   invalidateTerrain();

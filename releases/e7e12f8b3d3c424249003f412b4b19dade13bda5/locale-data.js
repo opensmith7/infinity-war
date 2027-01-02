@@ -232,6 +232,15 @@ Load|Load|载入|ロード|載入
 손오공|Sun Wukong|孙悟空|孫悟空|孫悟空
 손오공 분신|Wukong Clone|孙悟空分身|孫悟空の分身|孫悟空分身
 대천사 미카엘|Archangel Michael|大天使米迦勒|大天使ミカエル|大天使米迦勒
+좀비|Zombie|僵尸|ゾンビ|殭屍
+좀비는 회복할 수 없습니다.|Zombies cannot heal.|僵尸无法恢复生命值。|ゾンビは回復できません。|殭屍無法恢復生命值。
+기본 공격력|Base power|基础攻击力|基本攻撃力|基礎攻擊力
+중복 카드|Duplicate card|重复卡牌|重複カード|重複卡牌
+기 생성| spawned|个生成|体生成|個生成
+좀비 감염|Zombie infection|僵尸感染|ゾンビ感染|殭屍感染
+중립 좀비로 변이|Turned into a neutral zombie|变为中立僵尸|中立ゾンビに変異|變為中立殭屍
+감염 · 날개 장착 시 공중 공격|Infects targets · attacks air with Wings|感染目标 · 装备翅膀后可对空攻击|感染・翼を装備すると対空攻撃可能|感染目標 · 裝備翅膀後可對空攻擊
+감염 대상에게 피해를 주면 중립 좀비로 바꿉니다. 천공의 날개를 장착하면 공중 유닛도 공격할 수 있습니다. 좀비끼리는 공격할 수 없으며, 인접 중립 좀비를 흡수하면 현재·최대 체력이 합쳐집니다. 기본 공격력은 현재 체력의 30%(내림, 최소 1)이며 회복·승급·거점 점령은 불가능합니다. 턴 종료 시 체력이 2 이상이면 인접한 빈 육지에 체력 5의 중립 좀비를 1기 생성합니다.|Damaging a susceptible unit turns it into a neutral zombie. Equipping Wings also lets zombies attack air units. Zombies cannot attack each other and add current and maximum HP when they absorb an adjacent neutral zombie. Base power is 30% of current HP (rounded down, minimum 1). Zombies cannot heal, gain ranks, or capture sites. At the end of its turn, a zombie with at least 2 HP spawns one neutral zombie with 5 HP on an adjacent empty land tile.|对可感染目标造成伤害时将其变为中立僵尸。装备天穹之翼后，僵尸也能攻击空中单位。僵尸无法互相攻击，吸收相邻中立僵尸会合并当前和最大生命值。 基础攻击力为当前生命值的30%（向下取整，最低1），无法恢复生命值、晋升或占领据点。 回合结束时，生命值至少为2的僵尸在相邻空地生成一只生命值为5的中立僵尸。|感染対象にダメージを与えると中立ゾンビに変えます。天空の翼を装備すると空中ユニットも攻撃できます。ゾンビ同士は攻撃できず、隣接する中立ゾンビを吸収すると現在・最大HPが合算されます。 基本攻撃力は現在HPの30%（切り捨て、最低1）です。回復・昇進・拠点占領はできません。 ターン終了時にHPが2以上なら、隣接する空き陸地にHP5の中立ゾンビを1体生成します。|對可感染目標造成傷害時將其變為中立殭屍。裝備天穹之翼後，殭屍也能攻擊空中單位。殭屍無法互相攻擊，吸收相鄰中立殭屍會合併目前和最大生命值。 基礎攻擊力為目前生命值的30%（無條件捨去，最低1），無法恢復生命值、晉升或占領據點。 回合結束時，生命值至少為2的殭屍在相鄰空地生成一隻生命值為5的中立殭屍。
 선생님|Teacher|老师|先生|老師
 뱀파이어|Vampire|吸血鬼|ヴァンパイア|吸血鬼
 램프의 지니|Genie of the Lamp|神灯精灵|ランプのジーニー|神燈精靈
@@ -343,6 +352,7 @@ Defeat|Defeat|失败|敗北|失敗
 진영별 보유 유닛과 생산 한도|Units and production cap by faction|各阵营单位数量与生产上限|陣営別の保有ユニットと生産上限|各陣營單位數量與生產上限
 서든 데스 진행 중|Sudden death active|骤死阶段进行中|サドンデス進行中|驟死階段進行中
 서든 데스 예고|Sudden death warning|骤死阶段预警|サドンデス予告|驟死階段預警
+마지막 보유 거점 보호|Last held sites protected|保护最后的已占领据点|最後の占領拠点を保護|保護最後的已佔領據點
 침수 종료|Flooding ended|洪水结束|浸水終了|洪水結束
 침수 끝|Flooding ended|洪水结束|浸水終了|洪水結束
 점령 지시|Order capture|下令占领|占領を指示|下令佔領
@@ -541,7 +551,7 @@ const battleReportTranslations=`
 턴마다 비어 있고 침수되지 않은 지도 칸 어디든 순간이동합니다. 인접 아군 유닛 1기를 태우고, 탑승 유닛이 설 수 있는 인접 빈칸에 내립니다. 하차한 유닛은 다음 턴부터 행동합니다.|Teleports to any empty unflooded hex each turn. Carries one adjacent ally and unloads it onto an adjacent free hex it can occupy. The passenger can act on the following turn.|每回合可传送到任一未被淹没的空格。可搭载一名相邻友军，并在该单位可停留的相邻空格卸载。乘员下回合起可行动。|毎ターン、浸水していない任意の空きマスにテレポートできます。隣接する味方1機を運び、その味方が進入可能な隣接空きマスに降ろします。降りたユニットは次ターンから行動可能です。|每回合可傳送到任一未被淹沒的空格。可搭載一名相鄰友軍，並在該單位可停留的相鄰空格解除安裝。乘員下回合起可行動。
 인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.|Promotes an adjacent ally one rank using its attack or support action. Lamps and max-rank units are ineligible. Counters first with base power 3 and reflects actual damage if it survives.|消耗攻击或支援行动，使相邻友军晋升一级。神灯形态和最高军衔不可晋升。防御时以基础威力 3 先制反击，存活则反弹实际伤害。|攻撃・支援を消費して隣接する味方を1階級昇進させます。最高階級とランプ状態は対象外です。防御時に基本威力3で先制反撃し、生存すると実際に受けたダメージを反射します。|消耗攻擊或支援行動，使相鄰友軍晉升一級。神燈形態和最高軍銜不可晉升。防禦時以基礎威力 3 先制反擊，存活則反彈實際傷害。
 인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈량이 대상의 최대 체력·병력의 10% 이상이면 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.|Drains 20% of an adjacent enemy’s current HP or strength and restores 20% of its own max HP. Draining at least 10% of the target’s maximum permanently adds 1 attack and 1 max HP. Uses an attack action; normal attacks apply to targets below 5 HP or strength.|吸取相邻敌人当前生命值或兵力的 20%，并恢复自身最大生命值的 20%。吸取量达到目标最大值的 10% 时，永久增加 1 点攻击力和最大生命值。消耗攻击机会；目标剩余生命值或兵力不足 5 时使用普通攻击。|隣接する敵の現在体力・兵力の20%を吸収し、自分の最大体力の20%を回復します。吸収量が対象の最大値の10%以上なら攻撃力と最大体力が1ずつ永続上昇します。攻撃を消費し、対象の残りが5未満なら通常攻撃です。|吸取相鄰敵人當前生命值或兵力的 20%，並恢復自身最大生命值的 20%。吸取量達到目標最大值的 10% 時，永久增加 1 點攻擊力和最大生命值。消耗攻擊機會；目標剩餘生命值或兵力不足 5 時使用普通攻擊。
-인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 특수 유닛은 회유할 수 없습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.|Recruits an adjacent enemy with both lower current health or strength and lower rank. Signature units are immune. Uses an attack action, and recruits cannot act that turn.|可劝降当前生命值或兵力及军衔都较低的相邻敌人，特殊单位除外。消耗攻击机会，加入的单位本回合不能行动。|現在体力・兵力と階級が両方低い隣接敵を説得できます。特別ユニットは対象外です。攻撃を消費し、加入したユニットは今ターン行動できません。|可勸降當前生命值或兵力及軍銜都較低的相鄰敵人，特殊單位除外。消耗攻擊機會，加入的單位本回合不能行動。
+인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 특수 유닛과 좀비는 회유할 수 없습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.|Recruits an adjacent enemy with both lower current health or strength and lower rank. Signature units and zombies are immune. Uses an attack action, and recruits cannot act that turn.|可劝降当前生命值或兵力及军衔都较低的相邻敌人，特殊单位和僵尸除外。消耗攻击机会，加入的单位本回合不能行动。|現在体力・兵力と階級が両方低い隣接敵を説得できます。特別ユニットとゾンビは対象外です。攻撃を消費し、加入したユニットは今ターン行動できません。|可勸降當前生命值或兵力及軍銜都較低的相鄰敵人，特殊單位和殭屍除外。消耗攻擊機會，加入的單位本回合不能行動。
 가교(＋)를 놓거나 물가에서 수로(≈)를 팝니다. 둘 다 행동을 사용합니다.|Builds bridges (＋) or digs canals (≈) at the shore. Either spends an action.|可架桥（＋）或在岸边挖运河（≈），均消耗行动。|橋（＋）を架けるか岸辺に水路（≈）を掘ります。どちらも行動を消費します。|可架橋（＋）或在岸邊挖運河（≈），均消耗行動。
 인접한 아군 차량과 보병 계열(✚)의 체력을 최대 4 회복합니다.|Restores up to 4 HP to adjacent allied vehicles or infantry (✚).|为相邻友方车辆或步兵（✚）最多恢复 4 点生命值。|隣接する味方車両・歩兵（✚）の体力を最大4回復します。|為相鄰友方車輛或步兵（✚）最多恢復 4 點生命值。
 보병 한 부대를 태워 빈 지상 칸에 내립니다.|Carries one infantry unit and unloads it on an empty ground hex.|搭载一个步兵单位，并在地面空格卸载。|歩兵1部隊を運び、地上の空きマスに降ろします。|搭載一個步兵單位，並在地面空格解除安裝。
@@ -631,7 +641,7 @@ const battleReportTranslations=`
 자신의 최대 체력 20% 회복|Heals 20% of own max HP|恢复自身最大生命值的 20%|最大体力の20%を回復|恢復自身最大生命值的 20%
 흡혈량이 대상 최대치의 10% 이상이면 공격력·최대 체력 +1|Attack and max HP +1 when drain reaches 10% of target’s max|吸取达到目标最大值的 10% 时，攻击力及最大生命值 +1|吸収が対象の最大値の10%以上なら攻撃力・最大体力+1|吸取達到目標最大值的 10% 時，攻擊力及最大生命值 +1
 체력과 계급이 낮은 인접 적을 회유|Recruits adjacent foes with lower HP and rank|劝降相邻且生命值与军衔较低的敌人|体力と階級が低い隣接敵を説得|勸降相鄰且生命值與軍銜較低的敵人
-특수 유닛 제외|Excludes signature units|特殊单位除外|特別ユニットを除く|特殊單位除外
+특수 유닛 제외|Excludes signature units|特殊单位和僵尸除外|特別ユニットを除く|特殊單位和殭屍除外
 1~2칸 공격|Range 1–2|射程 1～2|射程1～2|射程 1～2
 지상·해상 표적에 광역 피해|Splash on ground and sea strikes|攻击地面及海上目标时造成溅射|地上・海上への攻撃で範囲ダメージ|攻擊地面及海上目標時造成濺射
 강력한 인접 공격|Heavy adjacent strike|强力近身攻击|強力な隣接攻撃|強力近身攻擊
