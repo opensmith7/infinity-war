@@ -23,6 +23,7 @@ const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 �
 const wukongRecruit=['wukong',45,'공중 · 여의봉 1~2칸 · 지상 분신 소환'];
 const ufoRecruit=['ufo',45,'공중 수송 · 거리 제한 없는 순간이동 · 아군 1기 탑승'];
 const michaelRecruit=['michael',45,'공중 · 인접 지상·공중 공격 · 대상 계급에 따라 기본 위력 1~18'];
+const zombieRecruit=['zombie',30,'생체 일반 유닛 감염'];
 const teacherRecruit=['teacher',30,'인접 아군을 한 계급 승급'];
 const vampireRecruit=['vampire',30,'인접한 적의 현재 체력·병력 20% 흡혈 · 자신의 최대 체력 20% 회복 · 흡혈량이 대상 최대치의 10% 이상이면 공격력·최대 체력 +1'];
 const emissaryRecruit=['emissary',24,'체력과 계급이 낮은 인접 적을 회유 · 특수 유닛 제외'];
@@ -226,7 +227,7 @@ function completeClaims(side){
 
 function clearAbandonedCaptures(){
   for(const [tile,property] of propertyStates){
-    if(property.capturer&&at(tile)!==property.capturer){
+    if(property.capturer&&(at(tile)!==property.capturer||!capturers.has(property.capturer.type))){
       property.capturer=null;
       property.progress=0;
     }
@@ -379,6 +380,7 @@ function renderAutoRecruit(site,offers){
 function repairOffer(unit,from=unit?.tile){
   const amount=unit?Math.min(3,maxHealth(unit)-unit.hp):0;
   if(!unit||!sideCanAct(unit.side))return {amount,error:'아군 유닛의 행동 차례가 아닙니다.'};
+  if(isZombie(unit))return {amount:0,error:'좀비는 회복할 수 없습니다.'};
   if(unitParalyzed(unit))return {amount,error:orbitalLockdownLabel+' · 회복 불가'};
   const naval=domain(unit)==='sea';
   const sites=naval?from.neighbors.filter(tile=>tile.key==='d'&&propertyStates.get(tile)?.owner===unit.side)
@@ -501,7 +503,7 @@ function initEconomy(){
   autoRecruitType.addEventListener('change',updateAutoRecruit);
   autoRecruitSquad.addEventListener('change',updateAutoRecruit);
   document.querySelector('#signature-cost').textContent='첫 구매 '+firstSignatureCost+' G, 이후 '+repeatSignatureCost+' G';
-  for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,dragonKnightRecruit,wukongRecruit,michaelRecruit,ufoRecruit]){
+  for(const [type,cost,role] of [...allRecruits,...signatureRecruits,emissaryRecruit,vampireRecruit,teacherRecruit,zombieRecruit,dragonKnightRecruit,wukongRecruit,michaelRecruit,ufoRecruit]){
     const button=document.createElement('button');
     button.type='button';
     button.hidden=!recruits.some(([key])=>key===type);

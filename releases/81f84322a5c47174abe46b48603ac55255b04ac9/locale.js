@@ -1,7 +1,7 @@
 'use strict';
 
 const languageKey='iron-front:language:1';
-const supportedLanguages=['ko','en','zh','ja'];
+const supportedLanguages=['ko','en','zh','ja','zh-Hant'];
 const translationCatalog=new Map((gameTranslations.trim()+'\n'+battleReportTranslations.trim()).split('\n').map(row=>{
   const [source,...translations]=row.split('|');
   return [source,translations];
@@ -9,7 +9,13 @@ const translationCatalog=new Map((gameTranslations.trim()+'\n'+battleReportTrans
 
 function browserGameLanguage(preferences=navigator.languages,fallback=navigator.language){
   for(const preference of [...(preferences||[]),fallback]){
-    const language=preference?.toLowerCase().split(/[-_]/)[0];
+    const [language,...subtags]=preference?.toLowerCase().split(/[-_]/)??[];
+    if(language==='zh'){
+      const [script,following]=subtags;
+      const region=script?.length===4?following:script;
+      if(script==='hant'||(script!=='hans'&&['tw','hk','mo'].includes(region)))return 'zh-Hant';
+      return 'zh';
+    }
     if(supportedLanguages.includes(language))return language;
   }
   return 'en';
