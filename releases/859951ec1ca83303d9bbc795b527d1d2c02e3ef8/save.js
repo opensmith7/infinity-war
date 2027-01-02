@@ -87,7 +87,7 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
     allowedTypes.add('wukongClone');
   }
   if(Object.values(config.signatureUnits??{}).includes('dragon'))allowedTypes.add('dragonKnight');
-  if(Object.values(config.signatureUnits??{}).includes('sentinel'))allowedTypes.add('teacher');
+  if(Object.values(config.signatureUnits??{}).includes('sentinel')){allowedTypes.add('teacher');allowedTypes.add('zombie');}
   const emissaryFaction=Object.values(config.signatureUnits??{}).includes('santa');
   if(emissaryFaction){
     allowedTypes.add('emissary');
@@ -98,7 +98,7 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
   const riverPositions=new Set(navigableRiverTiles(config.river).map(([x,y])=>y*config.field[0].length+x));
   const occupying=new Map(),summoned=new Set(),assigned=new Set();
   for(const unit of snapshot.units){
-    if(!unit||(!sides.has(unit.side)&&!(id==='random'&&isNeutralLamp(unit)))||!allowedTypes.has(unit.type)||!validRank(unit.rank)||!validSquad(unit.squad,unit.side)||!validCapacity(unit)||!validDrainGrowth(unit)||!validDeitySummon(unit)||!Number.isSafeInteger(unit.hp)||unit.hp<1||unit.hp>maxHealth(unit)
+    if(!unit||(!sides.has(unit.side)&&!(id==='random'&&(isNeutralLamp(unit)||isNeutralZombie(unit))))||!allowedTypes.has(unit.type)||!validRank(unit.rank)||!validSquad(unit.squad,unit.side)||!validCapacity(unit)||!validDrainGrowth(unit)||!validDeitySummon(unit)||!Number.isSafeInteger(unit.hp)||unit.hp<1||unit.hp>maxHealth(unit)
       ||!Number.isInteger(unit.position)||unit.position<0||unit.position>=original.length
       ||submerged.has(unit.position)||occupying.has(unit.position)||!Number.isFinite(movementCost(unit,{key:snapshot.terrain[unit.position],navigableRiver:riverPositions.has(unit.position)})))return false;
     if(['moved','fired'].some(key=>unit[key]!==undefined&&typeof unit[key]!=='boolean'))return false;
@@ -121,7 +121,7 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
     }
     occupying.set(unit.position,unit);
   }
-  const surviving=new Set(snapshot.units.filter(unit=>!isNeutralLamp(unit)).map(({side})=>side));
+  const surviving=new Set(snapshot.units.filter(unit=>unit.side!==null).map(({side})=>side));
   const owners=new Set();
   const sitePositions=new Set();
   for(let i=0;i<original.length;i++)if(properties[original[i]]&&!submerged.has(i))sitePositions.add(i);

@@ -16,7 +16,7 @@ function setBattlePhase(stage){
 const battleMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 const battleIllustrations=new Map();
-for(const type of ['dragon','colossus','deity','sentinel','santa','emissary','vampire','teacher','dragonKnight','wukong','wukongClone','michael','zherkan','ufo']){
+for(const type of ['dragon','colossus','deity','sentinel','santa','emissary','vampire','zombie','teacher','dragonKnight','wukong','wukongClone','michael','zherkan','ufo']){
   const image=new Image();
   image.src='media/battle-'+type+'.webp';
   battleIllustrations.set(type,image);
@@ -101,7 +101,7 @@ function battleFormation(unit,id,attacking){
   const damage=document.querySelector(prefix+'damage');
   const strength=document.querySelector(prefix+'strength');
   const formation=document.querySelector(id);
-  const faction=sideNames[unit.side];
+  const faction=unitFactionName(unit);
   name.textContent=unitDisplayName(unit);
   document.querySelector(prefix+'identity').textContent=faction+' · '+rankName(unit);
   damage.hidden=true;
@@ -118,7 +118,7 @@ function battleFormation(unit,id,attacking){
   formation.parentElement.dataset.domain=layer;
   formation.classList.toggle('signature-formation',single);
   formation.dataset.modelSize=types[unit.type].signature?'signature'
-    :['emissary','vampire','genie','teacher','dragonKnight','wukong','michael','ufo'].includes(unit.type)?'faction':'standard';
+    :['emissary','vampire','genie','zombie','teacher','dragonKnight','wukong','michael','ufo'].includes(unit.type)?'faction':'standard';
   const models=Array.from({length:single?1:Math.min(10,unit.hp)},()=>{
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=unitArtSize;
@@ -138,7 +138,7 @@ function battleFormation(unit,id,attacking){
   return {models,single,update,healthLabel,showLoss};
 }
 
-function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,recovery=0,defenderRecovery=0,reason,promotions=[],firstCounterLoss=0,reflectedLoss=0}){
+function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,recovery=0,defenderRecovery=0,reason,promotions=[],infected=[],attackerInfected=false,defenderInfected=false,firstCounterLoss=0,reflectedLoss=0}){
   const offense=battleFormation(attacker,'#attacking-formation',true);
   const defense=battleFormation(defender,'#defending-formation',false);
   const initial='교전 시작 · 공격측 '+offense.healthLabel(attacker.hp)+' / 방어측 '+defense.healthLabel(defender.hp);
@@ -252,11 +252,13 @@ function showEngagement({attacker,defender,attackerLoss,defenderLoss,splashLoss,
 
     const settle=()=>{
       if(promotions.length)fieldSound('promotion');
-      if(recovery)battleFormation({...attacker,hp:attacker.hp-attackerLoss+recovery},'#attacking-formation',true);
+      if(attackerInfected)battleFormation({type:'zombie',side:null,hp:types.zombie.hp},'#attacking-formation',true);
+      else if(recovery)battleFormation({...attacker,hp:attacker.hp-attackerLoss+recovery},'#attacking-formation',true);
       else setSurvivors(offense,attacker.hp,attackerLoss);
-      if(defenderRecovery)battleFormation({...defender,hp:defender.hp-defenderLoss+defenderRecovery},'#defending-formation',false);
+      if(defenderInfected)battleFormation({type:'zombie',side:null,hp:types.zombie.hp},'#defending-formation',false);
+      else if(defenderRecovery)battleFormation({...defender,hp:defender.hp-defenderLoss+defenderRecovery},'#defending-formation',false);
       else setSurvivors(defense,defender.hp,defenderLoss);
-      battleReport.textContent=[result,justification,...promotions].filter(Boolean).join(' · ');
+      battleReport.textContent=[result,justification,...promotions,...infected].filter(Boolean).join(' · ');
       clearBattleEffect();
       setBattlePhase('result');
       battleClose.textContent='전장으로';

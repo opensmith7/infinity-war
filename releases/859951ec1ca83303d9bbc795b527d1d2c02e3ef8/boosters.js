@@ -15,7 +15,7 @@ const boosterTiers=[
 ];
 const boosterWeight=boosterTiers.reduce((sum,tier)=>sum+tier.weight,0);
 const factionUniqueRecruits={
-  dragon:[dragonKnightRecruit],deity:[michaelRecruit],colossus:[wukongRecruit],sentinel:[teacherRecruit],santa:[emissaryRecruit,vampireRecruit],zherkan:[ufoRecruit]
+  dragon:[dragonKnightRecruit],deity:[michaelRecruit],colossus:[wukongRecruit],sentinel:[teacherRecruit,zombieRecruit],santa:[emissaryRecruit,vampireRecruit],zherkan:[ufoRecruit]
 };
 const boosterPanel=document.querySelector('#boosters');
 const boosterButton=document.querySelector('#boosters-open');
@@ -74,6 +74,7 @@ function unlockedCards(draws){
 
 function productionRank(side,type){
   const base=startingRank({type});
+  if(isZombie({type}))return base;
   const copies=boosterDraws?.[side]?.filter(card=>card===type).length??0;
   const bonus=Math.max(0,copies-(type==='infantry'?0:1));
   return Math.min(base+bonus,rankNames.length-1);
@@ -384,15 +385,15 @@ function showBoosterCard(card,delivery=null){
   tier.textContent=card?sideNames.blue+' · '+boosterTiers[card.tier].label+' 카드':'미개봉';
   name.textContent=card?types[type].name:'';
   const facility=card&&(card.tier?'본부':{air:'비행장',sea:'항구',land:'본부·보급창'}[domain({type})]);
-  const result=!card?'':card.promoted?'promotion':card.duplicate?'maximum':delivery?'delivery':'unlock';
+  const result=!card?'':card.promoted?'promotion':card.duplicate?(isZombie(card)?'duplicate':'maximum'):delivery?'delivery':'unlock';
   boosterCard.dataset.result=result;
   award.hidden=!result;
-  award.textContent={promotion:delivery?'특수 유닛 승급':'생산 계급 승급',maximum:'최고 계급',unlock:'신규 유닛 해금',delivery:'보너스 유닛 배치'}[result]??'';
+  award.textContent={promotion:delivery?'특수 유닛 승급':'생산 계급 승급',maximum:'최고 계급',duplicate:'중복 카드',unlock:'신규 유닛 해금',delivery:'보너스 유닛 배치'}[result]??'';
   detail.hidden=!delivery&&result!=='unlock';
   detail.textContent=delivery??(result==='unlock'?facility+'에서 생산 가능':'');
-  rank.hidden=!card?.duplicate;
+  rank.hidden=!card?.duplicate||isZombie(card);
   rank.replaceChildren();
-  if(card?.duplicate){
+  if(card?.duplicate&&!isZombie(card)){
     const insignia=document.createElement('canvas');
     insignia.width=64;
     insignia.height=52;
@@ -419,7 +420,7 @@ function showBoosterCard(card,delivery=null){
   }
   const opening=delivery?null:boosterCard.animate(keyframes,{duration,easing:'ease-in-out'});
   if(wasSealed&&opening)opening.onfinish=()=>boosterCard.classList.remove('is-flipping');
-  if(result==='maximum')return opening;
+  if(result==='maximum'||result==='duplicate')return opening;
   const delay=delivery?0:duration*.52;
   if(foil)document.querySelector('#booster-burst').animate([
     {opacity:0,transform:'scale(.64) rotate(-10deg)'},

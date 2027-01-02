@@ -310,7 +310,7 @@ function renderConsole(ready,inspected){
     const type=types[inspected.type];
     const range=type.min?(type.min===type.max?type.min:type.min+'–'+type.max):'—';
     unitStats.replaceChildren(statField('이동력',inspected.type==='ufo'?'무제한 순간이동':unitMove(inspected)),
-      ...(hasFlightGear(inspected)?[statField('병과','공중 · 천공의 날개')]:[]),statField('사거리',range),statField('태세',paralyzed?orbitalLockdownLabel:isNeutralLamp(inspected)?'중립 · 한 번 점령':isLamp(inspected)?'램프 휴면':inspected.side!=='blue'?'적군':ready.includes(inspected)?'행동 가능':'대기'),
+      ...(hasFlightGear(inspected)?[statField('병과','공중 · 천공의 날개')]:[]),statField('사거리',range),statField('태세',paralyzed?orbitalLockdownLabel:isNeutralLamp(inspected)?'중립 · 한 번 점령':isNeutralZombie(inspected)?'중립':isLamp(inspected)?'램프 휴면':inspected.side!=='blue'?'적군':ready.includes(inspected)?'행동 가능':'대기'),
       statField('계급',rankName(inspected)),
       ...(inspected.type==='zherkan'?[statField('궤도',orbitalWait(inspected.side)?orbitalWait(inspected.side)+'턴 후 재사용':'발사 준비')]:[]),
       ...(inspected.type==='deity'?[statField('소환',deitySummonCount(inspected.side)+'/'+deitySummonLimit+'기')]:[]),
