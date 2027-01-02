@@ -1194,6 +1194,7 @@ function dispatchTileAction(tile,directInput,choice){
 }
 
 function render(focus=false){
+  if(phase==='done')stopBattleClock();
   renderLandscape();
   clearAbandonedCaptures();
   const moves=selected&&!selected.moved&&selected.type!=='ufo'?reachable(selected,true):new Map();

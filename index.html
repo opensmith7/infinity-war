@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>인피니티워 · Infinity War</title>
+<title>Infinity War</title>
 <style>
   body{margin:0;display:grid;place-items:center;min-height:100vh;background:#101d24;color:#f3e3bc;font:16px system-ui,sans-serif}
   main{text-align:center;padding:24px}
@@ -12,10 +12,10 @@
 </head>
 <body>
 <main>
-  <h1>인피니티워</h1>
-  <p id="status" role="status">최신 버전 확인 중…</p>
-  <button id="retry" type="button" hidden>다시 시도</button>
-  <noscript>게임을 실행하려면 JavaScript를 켜세요.</noscript>
+  <h1>Infinity War</h1>
+  <p id="status" role="status"></p>
+  <button id="retry" type="button" hidden>Retry</button>
+  <noscript>Enable JavaScript to play.</noscript>
 </main>
 <script>
 'use strict';
@@ -24,9 +24,41 @@
   const statusLabel=document.querySelector('#status');
   const retryButton=document.querySelector('#retry');
 
+  const messages={
+    ko:{title:'인피니티워',checking:'최신 버전 확인 중…',error:'게임을 불러올 수 없습니다.',retry:'다시 시도'},
+    en:{title:'Infinity War',checking:'Checking for the latest version…',error:'Unable to load the game.',retry:'Retry'},
+    zh:{title:'无限战争',checking:'正在检查最新版本…',error:'无法加载游戏。',retry:'重试'},
+    'zh-Hant':{title:'無限戰爭',checking:'正在檢查最新版本…',error:'無法載入遊戲。',retry:'重試'},
+    ja:{title:'インフィニティ・ウォー',checking:'最新バージョンを確認中…',error:'ゲームを読み込めませんでした。',retry:'再試行'}
+  };
+
+  // Match the game's locale preference before release assets are available.
+  function launcherLanguage(){
+    try{
+      const saved=localStorage.getItem('iron-front:language:1');
+      if(Object.hasOwn(messages,saved))return saved;
+    }catch{}
+    for(const preference of [...(navigator.languages||[]),navigator.language]){
+      const [language,script,following]=preference?.toLowerCase().split(/[-_]/)??[];
+      if(language==='zh'){
+        const region=script?.length===4?following:script;
+        return script==='hant'||(script!=='hans'&&['tw','hk','mo'].includes(region))?'zh-Hant':'zh';
+      }
+      if(Object.hasOwn(messages,language))return language;
+    }
+    return 'en';
+  }
+
+  const language=launcherLanguage();
+  const copy=messages[language];
+  document.documentElement.lang=language==='zh'?'zh-Hans':language;
+  document.title=copy.title;
+  document.querySelector('h1').textContent=copy.title;
+  retryButton.textContent=copy.retry;
+
   async function boot(){
     retryButton.hidden=true;
-    statusLabel.textContent='최신 버전 확인 중…';
+    statusLabel.textContent=copy.checking;
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),10000);
     try{
@@ -51,7 +83,7 @@
       document.write(game.replace('<head>','<head><base href="'+base+'">'));
       document.close();
     }catch{
-      statusLabel.textContent='게임을 불러올 수 없습니다.';
+      statusLabel.textContent=copy.error;
       retryButton.hidden=false;
     }finally{
       clearTimeout(timeout);
