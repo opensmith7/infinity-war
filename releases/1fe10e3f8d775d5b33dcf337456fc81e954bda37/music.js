@@ -9,7 +9,7 @@ const campaignMusicTracks=['field','field-midgame','field-flood','ending'];
 const midgameMusicStart=20;
 const musicTracks=new Map();
 let musicVolume=Number(musicControl.defaultValue), musicUnlocked=false, musicScene=null, musicFrame=0;
-let musicThreat=false, musicContact=false;
+let musicThreat=false, musicContact=false, contactTimer=0;
 try{
   const saved=JSON.parse(localStorage.getItem(musicKey));
   if(Number.isFinite(saved))musicVolume=Math.max(0,Math.min(100,saved));
@@ -22,7 +22,7 @@ function gainMusic(track){
 function getMusicTrack(name){
   if(musicTracks.has(name))return musicTracks.get(name);
   const audio=new Audio('media/music/'+name+'.mp3');
-  if(name==='ending')audio.preload='auto';
+  if(name==='contact'||name==='battle'||name==='ending')audio.preload='auto';
   audio.loop=name!=='contact'&&name!=='ending';
   const track={audio,mix:0};
   gainMusic(track);
@@ -64,11 +64,11 @@ function mixMusic(scene){
   cancelAnimationFrame(musicFrame);
   const next=scene?getMusicTrack(scene):null;
   if(next){
-    if(scene==='battle'||scene==='contact')next.audio.currentTime=0;
+    if((scene==='battle'||scene==='contact')&&next.audio.currentTime>0)next.audio.currentTime=0;
     playMusicTrack(next);
   }
   const start=performance.now();
-  const gains=[...musicTracks.values()].map(track=>({track,from:track.mix,to:Number(track===next)}));
+  const gains=[...musicTracks.values()].filter(track=>track===next||track.mix>0||!track.audio.paused).map(track=>({track,from:track.mix,to:Number(track===next)}));
   function fade(now){
     const progress=Math.min(1,Math.max(0,(now-start)/musicFadeMs));
     for(const {track,from,to} of gains){
@@ -92,6 +92,11 @@ function fieldMusicScene(){
 
 function syncMusic(){
   const title=atTitleMusic();
+  if(contactTimer&&(!musicThreat||title||phase==='done'||engagement.open||autoProgress||
+    automaticTurn||soundSettings.muted||!musicVolume||document.hidden)){
+    clearTimeout(contactTimer);
+    contactTimer=0;
+  }
   if((!musicUnlocked&&!title)||soundSettings.muted||!musicVolume||document.hidden){
     musicContact=false;
     titleMusicHint.hidden=true;
@@ -118,6 +123,9 @@ function syncMusic(){
   }else{
     musicContact=false;
     mixMusic(fieldMusicScene());
+    // Buffer the encounter and battle cues before the first transition.
+    getMusicTrack('contact');
+    getMusicTrack('battle');
   }
 }
 
@@ -131,11 +139,27 @@ function hasMusicThreat(){
 
 function resetMusicThreat(){
   musicContact=false;
+  clearTimeout(contactTimer);
+  contactTimer=0;
   musicThreat=hasMusicThreat();
   for(const name of campaignMusicTracks){
     const track=musicTracks.get(name);
     if(track)track.audio.currentTime=0;
   }
+}
+
+function playContactAfterMovement(){
+  clearTimeout(contactTimer);
+  contactTimer=0;
+  if(!musicThreat||atTitleMusic()||phase==='done'||!musicUnlocked||soundSettings.muted||
+    !musicVolume||document.hidden||engagement.open||autoProgress||automaticTurn)return;
+  const remaining=fieldMovementRemaining();
+  if(remaining>0){
+    contactTimer=setTimeout(playContactAfterMovement,Math.ceil(remaining));
+    return;
+  }
+  musicContact=true;
+  syncMusic();
 }
 
 function updateMusic(){
@@ -146,9 +170,9 @@ function updateMusic(){
   }
   // Track position and compatible weapons, so spending an attack does not rearm the cue.
   const threat=hasMusicThreat();
-  if(threat&&!musicThreat&&musicUnlocked&&!soundSettings.muted&&musicVolume&&!document.hidden&&
-    !engagement.open&&!autoProgress&&!automaticTurn)musicContact=true;
+  const entering=threat&&!musicThreat;
   musicThreat=threat;
+  if(entering)playContactAfterMovement();
   syncMusic();
 }
 

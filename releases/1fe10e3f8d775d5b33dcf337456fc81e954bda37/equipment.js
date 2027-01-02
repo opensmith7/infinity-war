@@ -93,7 +93,7 @@ function dropGear(id,origin){
 
 function dropLostEquipment(unit){
   dropGear(unit.gear,unit.tile);
-  dropGear(unit.cargo?.gear,unit.tile);
+  for(const passenger of passengers(unit))dropGear(passenger.gear,unit.tile);
 }
 
 function claimTreasure(unit,tile){
@@ -272,7 +272,7 @@ function validEquipment(snapshot,properties){
   }
   for(const unit of snapshot.units){
     if(unit.gear!=null)items.push(unit.gear);
-    if(unit.cargo?.gear!=null)items.push(unit.cargo.gear);
+    for(const passenger of passengers(unit))if(passenger.gear!=null)items.push(passenger.gear);
   }
   const equippedRelics=new Set();
   return items.every(id=>{

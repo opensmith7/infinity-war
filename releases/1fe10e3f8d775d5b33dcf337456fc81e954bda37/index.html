@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" data-booting>
-<head><meta name="infinity-war-version" content="419e1c734253d91b305f84b0e4647f29b64dca96"><meta name="infinity-war-release-date" content="270102">
+<head><meta name="infinity-war-version" content="1fe10e3f8d775d5b33dcf337456fc81e954bda37"><meta name="infinity-war-release-date" content="270103">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html[data-booting] #game-shell{visibility:hidden}</style>
 <title>인피니티워 · Infinity War</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="chrome.css"><script src="locale-data.js" defer></script><script src="locale.js" defer></script><script src="field-art-data.js" defer></script><script src="interface-art.js" defer></script><script src="unit-illustrations.js" defer></script><script src="unit-art.js" defer></script><script src="effect-audio-data.js" defer></script><script src="sound.js" defer></script><script src="music.js" defer></script><script src="pace.js" defer></script><script src="battle.js" defer></script><script src="battle-effects.js" defer></script><script src="economy.js" defer></script><script src="navigation.js" defer></script><script src="save.js" defer></script><script src="generation.js" defer></script><script src="game-start-counts.js" defer></script><script src="campaign.js" defer></script><script src="challenge.js" defer></script><script src="landscape.js" defer></script><script src="influence.js" defer></script><script src="field-renderer.js" defer></script><script src="field-input.js" defer></script><script src="console.js" defer></script><script src="screen.js" defer></script><script src="squads.js" defer></script><script src="equipment.js" defer></script><script src="equipment-visuals.js" defer></script><script src="flood.js" defer></script><script src="boosters.js" defer></script><script src="orbit.js" defer></script><script src="game.js" defer></script>
@@ -18,6 +18,7 @@
     <header class="field-hud" data-hud-panel="status">
       <div class="hud-line console-rail field-heading">
         <div class="hud-reading"><span data-glyph="clock" aria-hidden="true"></span><span id="turn"></span><span id="compact-turn"></span><span id="compact-phase"></span></div>
+        <span id="battle-elapsed" title="소요 시간">0분</span>
         <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="field-tabs field-tab-content" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
       </div>
       <div id="field-tabs" role="tablist" aria-label="전황 정보">
@@ -29,8 +30,9 @@
         <section id="field-overview" role="tabpanel" aria-labelledby="field-overview-tab">
           <div class="hud-line console-rail" id="treasury-hud" hidden>
             <div class="treasury-reading">
-              <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong></div>
-              <span id="income-reading"></span>
+              <span class="treasury-stat gold-reading"><span class="treasury-label">골드</span><img class="treasury-icon" src="media/hud-gold.webp" width="16" height="16" alt="골드"> <strong id="credit-balance" class="blue"></strong> <span id="income-reading"></span></span>
+              <span class="treasury-stat" id="own-unit-reading"><span class="treasury-separator" aria-hidden="true">|</span> <span class="treasury-label">유닛</span><img class="treasury-icon" src="media/hud-unit.webp" width="16" height="16" alt="유닛"> <strong><span id="own-unit-count"></span><span id="own-unit-cap"></span></strong></span>
+              <span class="treasury-stat" id="own-site-reading"><span class="treasury-separator" aria-hidden="true">|</span> <span class="treasury-label">점령지</span><img class="treasury-icon" src="media/hud-site.webp" width="16" height="16" alt="점령지"> <strong id="own-site-count"></strong></span>
             </div>
           </div>
         </section>
@@ -240,7 +242,11 @@
     </div>
     <section id="booster-bonus" aria-label="보너스 카드" hidden>
       <h3 id="booster-bonus-heading">보너스 증원</h3>
-    <p id="booster-bonus-note" role="status"></p>
+      <p id="booster-bonus-note" role="status"></p>
+      <label id="booster-bonus-squad-setting" class="squad-setting" hidden>
+        <span>보너스 기본 부대</span>
+        <select id="booster-bonus-squad"></select>
+      </label>
       <div id="booster-bonus-cards">
         <button type="button" data-choice="0" aria-label="보너스 카드 1번"></button>
         <button type="button" data-choice="1" aria-label="보너스 카드 2번"></button>

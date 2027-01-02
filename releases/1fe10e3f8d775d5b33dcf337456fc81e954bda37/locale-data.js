@@ -2,6 +2,9 @@
 
 // Korean source | English | Simplified Chinese | Japanese | Traditional Chinese
 const gameTranslations = `
+소요 시간|Elapsed time|用时|経過時間|耗時
+유닛|Units|单位|ユニット|單位
+골드|Gold|金币|資金|金幣
 게임 시작 횟수|Game starts|游戏开始次数|ゲーム開始回数|遊戲開始次數
 오늘|Today|今天|今日|今天
 이번 주|This week|本周|今週|本週
@@ -153,6 +156,7 @@ Load|Load|载入|ロード|載入
 1팩 개봉|Open 1 pack|开启 1 包|1パック開封|開啟 1 包
 한 번에 개봉|Open all|全部开启|まとめて開封|全部開啟
 보너스 카드|Bonus card|奖励卡牌|ボーナスカード|獎勵卡牌
+보너스 기본 부대|Bonus squad|奖励默认小队|ボーナス配属先|獎勵預設小隊
 보너스 카드 펼치기|Reveal bonus cards|翻开奖励卡牌|ボーナスカードを開く|翻開獎勵卡牌
 보너스 증원|Bonus reinforcement|奖励增援|ボーナス増援|獎勵增援
 선택한 유닛 배치|Deploy selected unit|部署所选单位|選択ユニットを配置|部署所選單位
@@ -578,7 +582,7 @@ const battleReportTranslations=`
 보병 한 부대를 태워 바다 건너 지상에 내립니다.|Carries one infantry unit across water and unloads it on land.|载运一个步兵单位跨越水域并在地面卸载。|歩兵1部隊を水域の向こうへ運び、地上に降ろします。|載運一個步兵單位跨越水域並在地面解除安裝。
 공중과 해상 표적에 강하며 세 칸 안의 잠수함을 탐지합니다.|Effective against air and sea targets. Detects submarines within three hexes.|擅长攻击空中和海上目标，侦测三格内的潜艇。|空中と海上の敵に強く、3マス以内の潜水艦を探知します。|擅長攻擊空中和海上目標，偵測三格內的潛艇。
 탐지 범위 밖에서는 잠항합니다. 함선만 공격합니다.|Stays submerged outside detection range. Attacks ships only.|在侦测范围外潜航，仅攻击舰船。|探知範囲の外では潜航し、艦船のみ攻撃します。|在偵測範圍外潛航，僅攻擊艦船。
-전투기·공격기·헬기 중 한 부대를 태우고 인접한 빈 칸에 출격시킵니다.|Carries one fighter, attack aircraft or helicopter and launches it into a free adjacent hex.|搭载一架战斗机、攻击机或直升机，并在相邻空格放飞。|戦闘機・攻撃機・ヘリのいずれか1部隊を搭載し、隣接する空きマスに発進させます。|搭載一架戰鬥機、攻擊機或直升機，並在相鄰空格放飛。
+일반 지상·공중 유닛을 최대 4부대 수송합니다. 턴 종료 시 탑승 부대의 최대 체력·병력 20%를 회복시키고, 턴마다 한 부대를 인접한 빈 칸에 내릴 수 있습니다.|Carries up to four regular ground or air units. Passengers recover 20% of their maximum health at turn end. One can deploy to a free adjacent hex each turn.|最多搭载四支普通地面或空中部队。回合结束时乘员恢复最大生命值的20%。每回合可向相邻空格部署一支部队。|一般の地上・航空ユニットを最大4部隊搭載。ターン終了時に最大HPの20%を回復し、毎ターン1部隊を隣接する空きマスに展開できます。|最多搭載四支普通地面或空中部隊。回合結束時乘員恢復最大生命值的20%。每回合可向相鄰空格部署一支部隊。
 선공|First strike|先攻|先攻|先攻
 선제 반격|Preemptive counter|先制反击|先制反撃|先制反擊
 결과|Result|结果|結果|結果
@@ -636,6 +640,7 @@ const battleReportTranslations=`
 해상 수송|Naval transport|海上运输|海上輸送|海上運輸
 수상 교전·대잠|Surface combat and ASW|水面交战与反潜|水上戦・対潜|水面交戰與反潛
 잠항|Submerge|潜航|潜航|潛航
+지상·공중 4부대 수송 · 탑승 부대 회복|Carries 4 ground or air units · Heals passengers|运输4支地面或空中部队 · 恢复乘员|地上・航空4部隊輸送 · 搭載部隊回復|運輸4支地面或空中部隊 · 恢復乘員
 항공 수송|Aircraft transport|飞机运输|航空機輸送|飛機運輸
 피격당 피해 1|1 damage per hit|每次受击只受 1 点伤害|被ダメージは1回につき1|每次受擊只受 1 點傷害
 적 격파 시 완전 회복|Full heal after a kill|击败敌人后完全恢复|撃破時に全回復|擊敗敵人後完全恢復
@@ -847,6 +852,7 @@ const compactTranslations={
 };
 
 const structuredUiPatterns=[
+  [/^(\d+)분$/, "{1} min", "{1}分", "{1}分", "{1}分"],
   [/^(\d+)칸$/,'{1} hexes','{1} 格','{1}マス','{1} 格'],
   [/^사거리 ([\d~]+)칸$/,'Range {1}','射程 {1} 格','射程{1}マス','射程 {1} 格'],
   [/^공격 대상 (.+)$/,'Targets: {1}','攻击目标：{1}','攻撃対象：{1}','攻擊目標：{1}'],

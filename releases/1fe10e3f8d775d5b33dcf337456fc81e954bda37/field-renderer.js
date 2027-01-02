@@ -91,6 +91,15 @@ function moveOnField(unit,path){
   requestFieldFrame();
 }
 
+function fieldMovementRemaining(){
+  const now=performance.now();
+  let remaining=0;
+  for(const {start,duration} of trajectories.values()){
+    remaining=Math.max(remaining,start+duration-now);
+  }
+  return remaining;
+}
+
 function summonOnField(unit){
   summonEffects.set(unit,{start:performance.now(),duration:motionPreference.matches||fastPlay()?330:660});
   if(unit.side==='blue')fieldSound('summon');

@@ -161,6 +161,7 @@ const unitVolleys={
   helicopter:t=>{
     for(let i=0;i<4;i++)report(t+i*.033,.039,1100+i*420,108,.25);
   },
+  carrier:t=>{report(t,.057,2700,148,.25);report(t+.046,.072,1930,119,.29);},
   patrol:t=>{report(t,.063,4900,250,.32);report(t+.052,.069,3800,206,.28);},
   scout:t=>{report(t,.042,3200,280,.23);burst(t+.054,.042,1850,.15);},
   antitank:t=>{tone(t,.16,155,610,.16,'sawtooth');report(t+.025,.16,1220,132,.29);},

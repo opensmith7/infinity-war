@@ -12,7 +12,7 @@ const theaterRecruits=[
   ['sewatch',8,'잠수함 탐지·공격'],['interceptor',9,'빠른 비행기 요격'],['drone',5,'은폐 탐지'],
   ['freighter',8,'일반 지상 유닛 수송'],['rescue',7,'아군 항공기 회복'],
   ['patrol',6,'연안 경비'],['landing',7,'해상 수송'],['destroyer',10,'수상 교전·대잠'],
-  ['submarine',9,'잠항'],['carrier',12,'항공 수송']
+  ['submarine',9,'잠항'],['carrier',12,'지상·공중 4부대 수송 · 탑승 부대 회복']
 ];
 const allRecruits=[...recruits,...theaterRecruits];
 const firstSignatureCost=100;
@@ -270,7 +270,7 @@ function launchTile(tile,type,adjacentOnly=false,avoidFlood=false){
 
 function signatureUnitInService(side,type){
   if(!types[type].signature)return null;
-  return units.flatMap(unit=>[unit,unit.cargo]).find(member=>
+  return units.flatMap(unit=>[unit,...passengers(unit)]).find(member=>
     member?.type===type&&(member.signatureOrigin??member.side)===side&&member.ceoCompany==null);
 }
 const signatureInService=(side,type)=>!!signatureUnitInService(side,type);
@@ -279,7 +279,7 @@ const factionProductionLimit=30;
 function factionUnitCount(side,matches=null){
   let count=0;
   for(const unit of units){
-    for(let member=unit;member;member=member.cargo){
+    for(const member of [unit,...passengers(unit)]){
       if(member.side===side&&(!matches||matches(member)))count++;
     }
   }
@@ -444,7 +444,14 @@ function renderFactionStrength(){
 
 function renderEconomy(){
   if(!treasury){propertyInfo.textContent='';return;}
-  creditBalance.textContent=treasury.blue+' G';
+  creditBalance.textContent=treasury.blue;
+  let ownedSites=0;
+  for(const property of propertyStates.values()){
+    if(property.owner==='blue')ownedSites++;
+  }
+  document.querySelector('#own-site-count').textContent=ownedSites;
+  document.querySelector('#own-unit-count').textContent=factionUnitCount('blue');
+  document.querySelector('#own-unit-cap').textContent='/'+factionProductionLimit;
   creditBalance.title='보유 골드 상한 '+goldLimit+' G';
   document.querySelector('#production-balance').textContent=treasury.blue+' G';
   document.querySelector('#income-reading').textContent='+'+income('blue');

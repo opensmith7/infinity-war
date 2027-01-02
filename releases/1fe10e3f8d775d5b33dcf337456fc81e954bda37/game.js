@@ -58,7 +58,7 @@ const types = {
   teacher:{name:'선생님',mark:'선',hp:10,move:3,attacks:{},firstCounterPower:3},
   vampire:{name:'뱀파이어',biological:true,mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
   genie:{name:'램프의 지니',biological:true,mark:'지',hp:15,domain:'air',move:9,min:1,max:2,sonar:2,attacks:{land:11,fixed:11,rotor:11,surface:11,submerged:11}},
-  carrier:{name:'항공모함', mark:'모', domain:'sea', transport:'air', move:3, attacks:{}}
+  carrier:{name:'항공모함', mark:'모', domain:'sea', transport:'air', move:3, min:1, max:1, attacks:{land:2,fixed:2,rotor:2,surface:2}}
 };
 const matchupBonuses={
   antitank:{colossus:5},
@@ -104,7 +104,7 @@ const unitRoles = {
   airlift:'보병 한 부대를 태워 바다 건너 지상에 내립니다.',
   destroyer:'공중과 해상 표적에 강하며 세 칸 안의 잠수함을 탐지합니다.',
   submarine:'탐지 범위 밖에서는 잠항합니다. 함선만 공격합니다.',
-  carrier:'전투기·공격기·헬기 중 한 부대를 태우고 인접한 빈 칸에 출격시킵니다.'
+  carrier:'일반 지상·공중 유닛을 최대 4부대 수송합니다. 턴 종료 시 탑승 부대의 최대 체력·병력 20%를 회복시키고, 턴마다 한 부대를 인접한 빈 칸에 내릴 수 있습니다.'
 };
 const valleyField = [
   '.fh..~.hf.',
@@ -233,6 +233,9 @@ const isNeutralLamp=unit=>unit?.type==='genie'&&unit.side===null;
 const isLamp=unit=>isNeutralLamp(unit)||unit?.lampUntil!=null;
 const lampClaimTarget=lamp=>isNeutralLamp(lamp)?1:3;
 const isZombie=unit=>unit?.type==='zombie';
+const carrierCapacity=4;
+const passengers=unit=>unit?.cargo?[unit.cargo,...(unit.reserveCargo??[])]:[];
+const carrierManifest=unit=>'탑승 '+passengers(unit).length+'/'+carrierCapacity+' · '+passengers(unit).map(unitDisplayName).join(', ');
 const isNeutralZombie=unit=>isZombie(unit)&&unit.side===null;
 const unitFactionName=unit=>unit.side===null?'중립':sideNames[unit.side];
 
@@ -732,6 +735,12 @@ function finishSpecialTurn(side,roll=Math.random){
     }
   }
   for(const unit of forces){
+    if(unit.type==='carrier'){
+      for(const passenger of passengers(unit)){
+        const maximum=maxHealth(passenger);
+        passenger.hp=Math.min(maximum,passenger.hp+Math.ceil(maximum*.2));
+      }
+    }
     if(unit.type==='sentinel'){
       for(const tile of unit.tile.neighbors){
         const ally=at(tile);
@@ -756,7 +765,7 @@ function finishSpecialTurn(side,roll=Math.random){
       }
       const chance=roll();
       const type=chance<.01&&!factionUnitCount(side,ally=>ally.type==='michael')?'michael':'infantry';
-      const summoned={type,side,tile,hp:maxHealth({type}),moved:true,fired:true,cargo:null,deitySummon:true};
+      const summoned={type,side,tile,hp:maxHealth({type}),moved:true,fired:true,cargo:null,deitySummon:true,squad:inheritedSquad(unit)};
       units.push(summoned);
       summonOnField(summoned);
       if(side==='blue'||type!=='infantry')notices.push(sideNames[side]+' · '+types[type].name+' 소환');
@@ -804,7 +813,7 @@ function nearestEnemyBase(side,tile){
 }
 
 function canStillWin(side){
-  const forces=own(side).flatMap(unit=>unit.cargo?[unit,unit.cargo]:[unit]);
+  const forces=own(side).flatMap(unit=>[unit,...passengers(unit)]);
   const enemies=opponents(side);
   if(treasury&&[...propertyStates.values()].some(property=>property.owner===side&&property.workshop))return true;
   return forces.some(unit=>{
@@ -826,6 +835,7 @@ function canCarry(transport,unit){
   if(!Object.hasOwn(types,unit.type)||unit.cargo||isLamp(unit))return false;
   const mode=types[transport.type].transport;
   if(mode==='universal')return true;
+  if(transport.type==='carrier')return baseDomain(unit)!=='sea'&&allRecruits.some(([type])=>type===unit.type);
   if(types[unit.type].signature)return false;
   if(hasFlightGear(unit))return false;
   if(mode==='air')return ['fighter','strike'].includes(unit.type)||targetClass(unit)==='rotor';
@@ -834,15 +844,19 @@ function canCarry(transport,unit){
 }
 function canBoard(unit,transport){
   // Keep legacy cargo unloadable while preventing new transport-to-transport boarding.
-  if(types[unit?.type]?.transport)return false;
-  return !!(unit&&transport&&!unit.moved&&unit.side===transport.side&&!unitParalyzed(unit)&&!unitParalyzed(transport)&&!transport.cargo
-    &&distance(unit.tile,transport.tile)===1&&canCarry(transport,unit));
+  if(transport?.type!=='carrier'&&types[unit?.type]?.transport)return false;
+  return !!(unit&&transport&&!unit.moved&&unit.side===transport.side&&!unitParalyzed(unit)&&!unitParalyzed(transport)&&passengers(transport).length<(transport.type==='carrier'?carrierCapacity:1)
+    &&unit.carrierLaunchRound!==round&&distance(unit.tile,transport.tile)===1&&canCarry(transport,unit));
+}
+function carrierPassengerAt(transport,tile){
+  return passengers(transport).find(passenger=>Number.isFinite(movementCost(passenger,tile)));
 }
 function landingTiles(transport,from=transport.tile){
   if(!transport.cargo||transport.fired||unitParalyzed(transport))return [];
   const mode=types[transport.type].transport;
   return from.neighbors.filter(tile=>{
     if(at(tile))return false;
+    if(transport.type==='carrier')return !!carrierPassengerAt(transport,tile);
     if(mode==='universal')return Number.isFinite(movementCost(transport.cargo,tile));
     if(mode==='ground')return Number.isFinite(movementCost(transport.cargo,tile));
     return mode==='air'||tile.key==='s'||(mode==='land'&&Number.isFinite(terrain[tile.key][2]));
@@ -850,18 +864,27 @@ function landingTiles(transport,from=transport.tile){
 }
 function board(unit,transport){
   if(unit.side==='blue'&&!automaticTurn)fieldSound('board');
-  transport.cargo=unit;
+  if(transport.cargo)(transport.reserveCargo??=[]).push(unit);
+  else transport.cargo=unit;
   units=units.filter(other=>other!==unit);
-  message=types[unit.type].name+(types[transport.type].transport==='air'?' 착함 완료.':' 탑승 완료.');
+  message=types[unit.type].name+(transport.type==='carrier'&&domain(unit)==='air'?' 착함 완료.':' 탑승 완료.');
 }
 function disembark(transport,tile){
-  const passenger={...transport.cargo,tile,moved:true,fired:true};
+  const carrier=transport.type==='carrier';
+  const aboard=carrier?carrierPassengerAt(transport,tile):transport.cargo;
+  if(!aboard)return;
+  const launch=carrier&&domain(aboard)==='air';
+  const passenger={...aboard,tile,moved:!launch,fired:!launch};
+  if(carrier)passenger.carrierLaunchRound=round;
   units.push(passenger);
-  transport.cargo=null;
+  const remaining=passengers(transport).filter(unit=>unit!==aboard);
+  transport.cargo=remaining.shift()??null;
+  if(remaining.length)transport.reserveCargo=remaining;
+  else delete transport.reserveCargo;
   transport.fired=true;
   const mode=types[transport.type].transport;
-  message=(mode==='universal'?unitDisplayName(passenger)+' 하차 완료.':mode==='air'?'항공기가 출격했습니다.':mode==='beach'?'보병이 상륙했습니다.':'보병이 하차했습니다.')
-    +' · 다음 턴부터 행동할 수 있습니다.';
+  message=(mode==='universal'?unitDisplayName(passenger)+' 하차 완료.':launch?'항공기가 출격했습니다.':carrier?unitDisplayName(passenger)+' 하차 완료.':mode==='beach'?'보병이 상륙했습니다.':'보병이 하차했습니다.')
+    +(launch?'':' · 다음 턴부터 행동할 수 있습니다.');
   checkCapture(passenger);
 }
 function wukongCloneTile(unit){
@@ -876,7 +899,7 @@ function summonWukongClone(unit){
   const tile=wukongCloneTile(unit);
   if(!tile)return false;
   units.push({type:'wukongClone',side:unit.side,tile,hp:maxHealth({type:'wukongClone'}),
-    rank:startingRank({type:'wukongClone'}),moved:true,fired:true,cargo:null,squad:unit.squad??null});
+    rank:startingRank({type:'wukongClone'}),moved:true,fired:true,cargo:null,squad:inheritedSquad(unit)});
   unit.fired=true;
   message='손오공 분신 소환 · 다음 턴부터 행동할 수 있습니다.';
   return true;
@@ -937,10 +960,10 @@ function support(unit,tile,operation){
     target.side=unit.side;
     target.squad=null;
     target.moved=target.fired=true;
-    if(target.cargo){
-      if(types[target.cargo.type].signature&&target.cargo.ceoCompany==null)target.cargo.signatureOrigin??=target.cargo.side;
-      target.cargo.side=unit.side;
-      target.cargo.squad=null;
+    for(const passenger of passengers(target)){
+      if(types[passenger.type].signature&&passenger.ceoCompany==null)passenger.signatureOrigin??=passenger.side;
+      passenger.side=unit.side;
+      passenger.squad=null;
     }
     target.lampClaim=null;
     const property=propertyStates.get(tile);
@@ -1171,6 +1194,7 @@ function dispatchTileAction(tile,directInput,choice){
 }
 
 function render(focus=false){
+  if(phase==='done')stopBattleClock();
   renderLandscape();
   clearAbandonedCaptures();
   const moves=selected&&!selected.moved&&selected.type!=='ufo'?reachable(selected,true):new Map();
@@ -1216,7 +1240,7 @@ function render(focus=false){
       button.setAttribute('aria-label',[
         (tile.y+1)+'행 '+(tile.x+1)+'열',terrainName(tile),floodRisk(tile)&&'다음 침수 구역',propertyDescription(tile),readyWorkshop&&'생산 가능',
         unit&&(unitFactionName(unit)+' '+unitDisplayName(unit)+' · '+rankName(unit)+' · 체력 '+unit.hp),
-        unitParalyzed(unit)&&orbitalLockdownLabel,actionable&&'행동 가능',unit?.gear&&('장착 장비 '+equipment[unit.gear].name),unit?.cargo&&(types[unit.cargo.type].name+' 수송 중'),transport&&(unit?'탑승 가능':selected?.type==='carrier'?'출격 가능':'하차 가능'),
+        unitParalyzed(unit)&&orbitalLockdownLabel,actionable&&'행동 가능',unit?.gear&&('장착 장비 '+equipment[unit.gear].name),unit?.cargo&&(unit.type==='carrier'?carrierManifest(unit):types[unit.cargo.type].name+' 수송 중'),transport&&(unit?'탑승 가능':(selected?.type==='carrier'&&domain(carrierPassengerAt(selected,tile))==='air')?'출격 가능':'하차 가능'),
         operation&&(operation==='흡혈'?describeVampireDrain(selected,unit):operation+' 가능'),unit&&isLamp(unit)&&('램프 점령 '+lampClaimLabel(unit)),lampClaim&&'램프 점령 시도 가능',
         dropped&&(equipment[dropped].name+' · 턴 종료 시 소멸'),treasure&&(treasureClaim?'보물 상자 열기 가능':'보물 상자'),moving&&'이동 가능',orbitalTarget&&'위성 배치 가능',blocked,attacking&&judgmentLabel(selected,unit),forecast?.reason==='좀비 감염'&&'좀비 감염',attacking&&('공격 가능 · 주는 피해 '+forecast.defenderLoss+' · 받는 반격 '+forecast.attackerLoss)
       ].filter(Boolean).join(', '));
