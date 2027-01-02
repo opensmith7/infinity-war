@@ -98,7 +98,36 @@ function initScreen(){
   }
 }
 
+const battleElapsed=document.querySelector('#battle-elapsed');
+let elapsedBase=0, elapsedStart=null;
+
+function battleElapsedMs(){
+  return elapsedBase+(elapsedStart===null?0:Math.floor(performance.now()-elapsedStart));
+}
+
+function updateBattleElapsed(){
+  const minutes=String(Math.floor(battleElapsedMs()/60000));
+  if(battleElapsed.dataset.minutes===minutes)return;
+  battleElapsed.dataset.minutes=minutes;
+  battleElapsed.textContent=minutes+'분';
+}
+
+function startBattleClock(saved=0){
+  elapsedBase=saved;
+  elapsedStart=performance.now();
+  updateBattleElapsed();
+}
+
+function stopBattleClock(){
+  elapsedBase=battleElapsedMs();
+  elapsedStart=null;
+  updateBattleElapsed();
+}
+
+setInterval(updateBattleElapsed,1000);
+
 function resetScreen(){
+  startBattleClock();
   inspecting=false;
   for(const dialog of [rosterPanel,productionPanel,challengeDossier,fieldManual,campaignOutcome,squadPanel,unitInspector])dialog.close();
   document.querySelector('#hud-mission').textContent=mission.value==='random'?topologyNames[missions.random.topology]:missionTitles[mission.value][1];

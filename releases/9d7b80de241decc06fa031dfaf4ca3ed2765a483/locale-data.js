@@ -2,6 +2,9 @@
 
 // Korean source | English | Simplified Chinese | Japanese | Traditional Chinese
 const gameTranslations = `
+소요 시간|Elapsed time|用时|経過時間|耗時
+유닛|Units|单位|ユニット|單位
+골드|Gold|金币|資金|金幣
 게임 시작 횟수|Game starts|游戏开始次数|ゲーム開始回数|遊戲開始次數
 오늘|Today|今天|今日|今天
 이번 주|This week|本周|今週|本週
@@ -11,7 +14,7 @@ const gameTranslations = `
 전체 음소거 해제|Unmute all audio|取消全部静音|ミュート解除|取消全部靜音
 인피니티워|Infinity War|无限战争|インフィニティ・ウォー|無限戰爭
 인피니티워 · Infinity War|Infinity War|无限战争|インフィニティ・ウォー|無限戰爭
-New|New|新游戏|ニューゲーム|新遊戲
+New|New|新游戏|はじめる|新遊戲
 Load|Load|载入|ロード|載入
 버전|Version|版本|バージョン|版本
 게임 버전|Game version|游戏版本|ゲームバージョン|遊戲版本
@@ -113,7 +116,7 @@ Load|Load|载入|ロード|載入
 지도 확대|Zoom in|放大地图|地図を拡大|放大地圖
 지도 축소|Zoom out|缩小地图|地図を縮小|縮小地圖
 지도 배율|Map zoom|地图缩放|地図倍率|地圖縮放
-전체 화면|Full map|全图|全体マップ|全圖
+전체 화면|Fullscreen|全屏|全画面表示|全螢幕
 전체 지도에서 이동|Pan with the overview map|从全图移动视角|全体マップで移動|從全圖移動視角
 지도와 설정 접기|Collapse map and settings|收起地图和设置|地図と設定を折りたたむ|收起地圖和設定
 선택 위치|Focus selection|定位所选|選択位置へ|定位所選
@@ -849,6 +852,7 @@ const compactTranslations={
 };
 
 const structuredUiPatterns=[
+  [/^(\d+)분$/, "{1} min", "{1}分", "{1}分", "{1}分"],
   [/^(\d+)칸$/,'{1} hexes','{1} 格','{1}マス','{1} 格'],
   [/^사거리 ([\d~]+)칸$/,'Range {1}','射程 {1} 格','射程{1}マス','射程 {1} 格'],
   [/^공격 대상 (.+)$/,'Targets: {1}','攻击目标：{1}','攻撃対象：{1}','攻擊目標：{1}'],

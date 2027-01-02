@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko" data-booting>
-<head><meta name="infinity-war-version" content="aa01a8eb3511cf2e5548e990ca732cf8e3dcf21b"><meta name="infinity-war-release-date" content="270102">
+<head><meta name="infinity-war-version" content="9d7b80de241decc06fa031dfaf4ca3ed2765a483"><meta name="infinity-war-release-date" content="270103">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html[data-booting] #game-shell{visibility:hidden}</style>
 <title>인피니티워 · Infinity War</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="chrome.css"><script src="locale-data.js" defer></script><script src="locale.js" defer></script><script src="field-art-data.js" defer></script><script src="interface-art.js" defer></script><script src="unit-illustrations.js" defer></script><script src="unit-art.js" defer></script><script src="effect-audio-data.js" defer></script><script src="sound.js" defer></script><script src="music.js" defer></script><script src="pace.js" defer></script><script src="battle.js" defer></script><script src="battle-effects.js" defer></script><script src="economy.js" defer></script><script src="navigation.js" defer></script><script src="save.js" defer></script><script src="generation.js" defer></script><script src="game-start-counts.js" defer></script><script src="campaign.js" defer></script><script src="challenge.js" defer></script><script src="landscape.js" defer></script><script src="influence.js" defer></script><script src="field-renderer.js" defer></script><script src="field-input.js" defer></script><script src="console.js" defer></script><script src="screen.js" defer></script><script src="squads.js" defer></script><script src="equipment.js" defer></script><script src="equipment-visuals.js" defer></script><script src="flood.js" defer></script><script src="boosters.js" defer></script><script src="orbit.js" defer></script><script src="game.js" defer></script>
@@ -18,6 +18,7 @@
     <header class="field-hud" data-hud-panel="status">
       <div class="hud-line console-rail field-heading">
         <div class="hud-reading"><span data-glyph="clock" aria-hidden="true"></span><span id="turn"></span><span id="compact-turn"></span><span id="compact-phase"></span></div>
+        <span id="battle-elapsed" title="소요 시간">0분</span>
         <button id="field-hud-toggle" class="crest-button hud-toggle" type="button" aria-expanded="true" aria-controls="field-tabs field-tab-content" aria-label="전황 접기"><span data-glyph="chevron" aria-hidden="true"></span></button>
       </div>
       <div id="field-tabs" role="tablist" aria-label="전황 정보">
@@ -29,8 +30,9 @@
         <section id="field-overview" role="tabpanel" aria-labelledby="field-overview-tab">
           <div class="hud-line console-rail" id="treasury-hud" hidden>
             <div class="treasury-reading">
-              <div class="hud-reading credits-reading"><span data-glyph="coin"></span><strong id="credit-balance" class="blue"></strong></div>
-              <span id="income-reading"></span>
+              <span class="treasury-stat gold-reading"><span class="treasury-label">골드</span><img class="treasury-icon" src="media/hud-gold.webp" width="16" height="16" alt="골드"> <strong id="credit-balance" class="blue"></strong> <span id="income-reading"></span></span>
+              <span class="treasury-stat" id="own-unit-reading"><span class="treasury-separator" aria-hidden="true">|</span> <span class="treasury-label">유닛</span><img class="treasury-icon" src="media/hud-unit.webp" width="16" height="16" alt="유닛"> <strong><span id="own-unit-count"></span><span id="own-unit-cap"></span></strong></span>
+              <span class="treasury-stat" id="own-site-reading"><span class="treasury-separator" aria-hidden="true">|</span> <span class="treasury-label">점령지</span><img class="treasury-icon" src="media/hud-site.webp" width="16" height="16" alt="점령지"> <strong id="own-site-count"></strong></span>
             </div>
           </div>
         </section>
@@ -120,6 +122,8 @@
   <div class="title-preferences">
     <label for="title-language" class="sr-only">언어</label><select id="title-language" data-language><option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="zh-Hant" lang="zh-Hant">繁體中文</option><option value="ja" lang="ja">日本語</option></select>
     <button id="title-sound-toggle" class="crest-button" type="button" aria-label="전체 음소거" aria-pressed="false" title="전체 음소거"><span data-glyph="sound" aria-hidden="true"></span></button>
+    <button id="title-fullscreen-toggle" class="crest-button" type="button" aria-label="전체 화면" aria-describedby="title-fullscreen-status" title="전체 화면"><span data-glyph="maximize" aria-hidden="true"></span></button>
+    <span id="title-fullscreen-status" class="sr-only" role="status"></span>
   </div>
   <p class="title-build-version">버전 <span data-game-version>로컬 빌드</span></p>
   <span id="title-music-hint" hidden>화면을 누르면 음악이 재생됩니다</span>

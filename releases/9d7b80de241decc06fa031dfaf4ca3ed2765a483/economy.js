@@ -444,7 +444,14 @@ function renderFactionStrength(){
 
 function renderEconomy(){
   if(!treasury){propertyInfo.textContent='';return;}
-  creditBalance.textContent=treasury.blue+' G';
+  creditBalance.textContent=treasury.blue;
+  let ownedSites=0;
+  for(const property of propertyStates.values()){
+    if(property.owner==='blue')ownedSites++;
+  }
+  document.querySelector('#own-site-count').textContent=ownedSites;
+  document.querySelector('#own-unit-count').textContent=factionUnitCount('blue');
+  document.querySelector('#own-unit-cap').textContent='/'+factionProductionLimit;
   creditBalance.title='보유 골드 상한 '+goldLimit+' G';
   document.querySelector('#production-balance').textContent=treasury.blue+' G';
   document.querySelector('#income-reading').textContent='+'+income('blue');

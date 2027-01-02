@@ -13,7 +13,7 @@ function saveTurn(){
   if(!treasury||phase!=='blue')return;
   clearAbandonedCaptures();
   const snapshot={
-    version:saveVersion, mission:mission.value, round, squadOrders,
+    version:saveVersion, mission:mission.value, round, squadOrders, elapsedMs:battleElapsedMs(),
     funds:{...treasury},
     services:[...tileServices].filter(([,usedRound])=>usedRound===round).map(([tile])=>index(tile.x,tile.y)),
     terrain:tiles.map(tile=>tile.key).join(''),
@@ -60,6 +60,7 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
   const original=config.field.join('');
   const sides=new Set(config.formation.map(([side])=>side));
   if(!snapshot||snapshot.version!==saveVersion||snapshot.mission!==id
+    ||(snapshot.elapsedMs!==undefined&&!validAmount(snapshot.elapsedMs))
     ||!Number.isSafeInteger(snapshot.round+1)||snapshot.round<minimumRound
     ||[...sides].some(side=>!validAmount(snapshot.funds?.[side]))
     ||typeof snapshot.terrain!=='string'||snapshot.terrain.length!==original.length
@@ -209,6 +210,7 @@ function resumeSavedTurn(preset=null){
   }
   reset(preset);
   round=snapshot.round;
+  startBattleClock(snapshot.elapsedMs);
   restoreSquadOrders(snapshot.squadOrders);
   for(const side of factions)treasury[side]=Math.min(goldLimit,snapshot.funds[side]);
   for(let i=0;i<tiles.length;i++)tiles[i].key=snapshot.terrain[i];

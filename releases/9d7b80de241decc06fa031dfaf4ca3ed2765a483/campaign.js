@@ -104,7 +104,7 @@ function createCampaignRecord(){
     ...(orbitals.length?{orbitals}:{}),
     ...(signaturePurchases.size?{signaturePurchases:[...signaturePurchases]}:{}),
     ...(boosterDraws?{boosterDraws:structuredClone(boosterDraws),boosterBonuses:structuredClone(boosterBonuses)}:{}),
-    version:saveVersion,mission:'random',round,squadOrders,
+    version:saveVersion,mission:'random',round,squadOrders,elapsedMs:battleElapsedMs(),
     treasure:treasureTile?index(treasureTile.x,treasureTile.y):null,relics:[...foundRelics],
     droppedGear:[...fieldGear].map(([tile,id])=>({position:index(tile.x,tile.y),id})),
     funds:{...treasury},terrain:tiles.map(tile=>tile.key).join(''),
@@ -164,6 +164,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
     boosterBonuses=snapshot.boosterBonuses?structuredClone(snapshot.boosterBonuses):defaultBoosterBonuses(boosterDraws);
   }
   round=snapshot.round;
+  startBattleClock(snapshot.elapsedMs);
   for(const side of snapshot.signaturePurchases??[])signaturePurchases.add(side);
   for(const {side,position,launched} of snapshot.orbitals??[])setOrbitalDeployment(side,tiles[position],launched);
   treasureTile=tiles[snapshot.treasure];
@@ -210,6 +211,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
 }
 
 function showTitleScreen(){
+  stopBattleClock();
   const choices=campaignOptions();
   loadCampaignButton.disabled=!choices.length;
   document.querySelector('#load-hint').textContent=choices.length?'':'저장 없음';
