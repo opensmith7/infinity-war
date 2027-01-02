@@ -197,6 +197,9 @@ const unitVolleys={
     }
   },
   deity:t=>{tone(t,.14,480,235,.17,'sine');burst(t+.027,.10,1360,.14);},
+  dragonKnight:t=>{burst(t,.105,2100,.24);report(t+.049,.09,1200,190,.25);},
+  ufo:t=>{tone(t,.18,560,130,.24,'triangle');burst(t+.05,.10,1730,.19);},
+  zombie:t=>{burst(t,.13,590,.22);tone(t+.012,.16,152,72,.24,'triangle');report(t+.082,.078,990,76,.26);},
   vampire:t=>{burst(t,.10,820,.16);tone(t+.014,.16,285,108,.24,'triangle');},
   emissary:t=>{burst(t,.08,1530,.19);tone(t+.018,.14,390,225,.19,'sine');},
   santa:t=>{burst(t,.12,980,.20);tone(t+.018,.16,610,255,.16,'triangle');},

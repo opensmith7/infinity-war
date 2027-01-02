@@ -35,7 +35,7 @@ function saveTurn(){
 function validCapacity(unit){
   if(unit.capacity===undefined)return true;
   if(!canAbsorbType(unit.type)||!Number.isSafeInteger(unit.capacity))return false;
-  if(isZombie(unit))return unit.capacity>=spawnedZombieHealth&&unit.capacity%spawnedZombieHealth===0;
+  if(isZombie(unit))return unit.capacity>0;
   const initial=types[unit.type].hp??10;
   return unit.capacity>initial&&unit.capacity%initial===0;
 }
@@ -105,13 +105,13 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
   const riverPositions=new Set(navigableRiverTiles(config.river).map(([x,y])=>y*config.field[0].length+x));
   const occupying=new Map(),summoned=new Set(),assigned=new Set();
   for(const unit of snapshot.units){
-    if(!unit||(!sides.has(unit.side)&&!(id==='random'&&(isNeutralLamp(unit)||isNeutralZombie(unit))))||!allowedTypes.has(unit.type)||!validRank(unit.rank)||!validSquad(unit.squad,unit.side)||!validCapacity(unit)||!validDrainGrowth(unit)||!validDeitySummon(unit)||!Number.isSafeInteger(unit.hp)||unit.hp<1||unit.hp>maxHealth(unit)
+    if(!unit||(!sides.has(unit.side)&&!(id==='random'&&(isNeutralLamp(unit)||isNeutralZombie(unit))))||(!allowedTypes.has(unit.type)&&!isNeutralZombie(unit))||!validRank(unit.rank)||!validSquad(unit.squad,unit.side)||!validCapacity(unit)||!validDrainGrowth(unit)||!validDeitySummon(unit)||!Number.isSafeInteger(unit.hp)||unit.hp<1||unit.hp>maxHealth(unit)
       ||!Number.isInteger(unit.position)||unit.position<0||unit.position>=original.length
       ||submerged.has(unit.position)||occupying.has(unit.position)||!Number.isFinite(movementCost(unit,{key:snapshot.terrain[unit.position],navigableRiver:riverPositions.has(unit.position)})))return false;
     if(['moved','fired'].some(key=>unit[key]!==undefined&&typeof unit[key]!=='boolean'))return false;
     if(!validCeoCompany(unit,original))return false;
     for(const member of [unit,unit.cargo].filter(Boolean)){
-      if(!allowedTypes.has(member.type))return false;
+      if(!allowedTypes.has(member.type)&&!isNeutralZombie(member))return false;
       const origin=member.signatureOrigin??unit.side;
       if(member.signatureOrigin!=null&&(!emissaryFaction||!sides.has(origin)
         ||!types[member.type].signature||member.ceoCompany!=null))return false;

@@ -23,7 +23,7 @@ const dragonKnightRecruit=['dragonKnight',40,'피격당 피해 1 · 적 격파 �
 const wukongRecruit=['wukong',45,'공중 · 여의봉 1~2칸 · 지상 분신 소환'];
 const ufoRecruit=['ufo',45,'공중 수송 · 거리 제한 없는 순간이동 · 아군 1기 탑승'];
 const michaelRecruit=['michael',45,'공중 · 인접 지상·공중 공격 · 대상 계급에 따라 기본 위력 1~18'];
-const zombieRecruit=['zombie',30,'감염 · 날개 장착 시 공중 공격'];
+const zombieRecruit=['zombie',30,'감염 능력'];
 const teacherRecruit=['teacher',30,'인접 아군을 한 계급 승급'];
 const vampireRecruit=['vampire',30,'인접한 적의 현재 체력·병력 20% 흡혈 · 자신의 최대 체력 20% 회복 · 흡혈량이 대상 최대치의 10% 이상이면 공격력·최대 체력 +1'];
 const emissaryRecruit=['emissary',24,'체력과 계급이 낮은 인접 적을 회유 · 특수 유닛 제외'];
@@ -35,7 +35,7 @@ const signatureRecruits=[
   ['zherkan',firstSignatureCost,'궤도 개척 · 적 마비 · 같은 칸·인접 아군 생산비 50% 할인'],
   ['santa',firstSignatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
 ];
-const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','sentinel','wukongClone']);
+const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','artillery','sentinel','wukongClone']);
 const properties = {
   B:{name:'벡터 본부',owner:'blue',income:3,workshop:true, headquarters:true},
   R:{name:'베일 본부',owner:'red',income:3,workshop:true, headquarters:true},
@@ -154,7 +154,7 @@ function secureProperty(property,side){
   const defeated=property.owner;
   const unit=property.capturer;
   const loss=captureLoss(property,unit);
-  const lossNotice=loss?' · '+types[unit.type].name+' '+(types[unit.type].signature?'체력 '+loss+' 피해':loss+'기 손실'):'';
+  const lossNotice=loss?' · '+types[unit.type].name+' '+(types[unit.type].hp?'체력 '+loss+' 피해':loss+'기 손실'):'';
   let replacementNotice='';
   if(unit){
     unit.hp-=loss;
@@ -404,7 +404,8 @@ function repairAtProperty(unit){
   unit.moved=true;
   unit.fired=true;
   if(unit.side==='blue')fieldSound('repair');
-  message=sideNames[unit.side]+' '+types[unit.type].name+' 병력 '+amount+' 회복 · '+amount+' G';
+  const recovery=(unit.type==='ceo'?'체력 ':'병력 ')+amount+' 회복';
+  message=sideNames[unit.side]+' '+types[unit.type].name+' '+recovery+' · '+amount+' G';
   return true;
 }
 
