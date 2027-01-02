@@ -1,7 +1,8 @@
 'use strict';
 
-const floodStart=40, floodInterval=3, floodWidth=4;
-let floodDepth=null, lastFloodDepth=0, retreatRoutes=new Map();
+const floodStart=40, floodInterval=3, floodWidth=4, minimumFloodLand=37;
+const floodCaps=new WeakMap();
+let floodDepth=null, floodCap=Infinity, floodStoppedAt=null, lastFloodDepth=0, retreatRoutes=new Map();
 
 function floodDepthAt(x,y,width,height){
   // Normalize the world-space radius in units of one hex width.
@@ -17,24 +18,50 @@ function firstFloodDepth(width,height){
   return outerRadius-campaignInteriorSize/2;
 }
 
-function prepareFlood(){
+function floodCapFor(field){
+  if(floodCaps.has(field))return floodCaps.get(field);
+  const depths=[];
+  const width=field[0].length, height=field.length;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if(Number.isFinite(terrain[field[y][x]][2]))depths.push(floodDepthAt(x,y,width,height));
+  }
+  // The same seeded terrain produces the same final circle on reload.
+  depths.sort((a,b)=>b-a);
+  const cap=depths[Math.min(minimumFloodLand,depths.length)-1]??0;
+  floodCaps.set(field,cap);
+  return cap;
+}
+
+function prepareFlood(field){
   floodDepth=territoryVictory()?firstFloodDepth(columns,rows):null;
+  floodCap=floodDepth===null?Infinity:floodCapFor(field);
+  floodStoppedAt=null;
   lastFloodDepth=0;
   retreatRoutes.clear();
   for(const tile of tiles)tile.floodDepth=floodDepthAt(tile.x,tile.y,columns,rows);
 }
 
-function floodLimit(turn,depth=floodDepth){
-  if(depth===null||turn<floodStart)return 0;
-  return depth+Math.floor((turn-floodStart)/floodInterval)*floodWidth;
+function floodLimit(turn,depth=floodDepth,cap=floodCap,stoppedAt=floodStoppedAt){
+  const appliedTurn=stoppedAt===null?turn:Math.min(turn,stoppedAt-1);
+  if(depth===null||appliedTurn<floodStart)return 0;
+  return Math.min(cap,depth+Math.floor((appliedTurn-floodStart)/floodInterval)*floodWidth);
 }
 
 function nextFloodTurn(){
   return round<floodStart?floodStart:floodStart+(1+Math.floor((round-floodStart)/floodInterval))*floodInterval;
 }
 
+function wouldEraseFloodHoldings(limit){
+  for(const [tile,site] of propertyStates){
+    if(site.owner&&!tile.flooded&&tile.floodDepth>=limit)return false;
+  }
+  return true;
+}
+
 function floodWarningLimit(){
-  return floodDepth!==null&&nextFloodTurn()-round<=floodInterval?floodLimit(nextFloodTurn()):0;
+  if(floodDepth===null||nextFloodTurn()-round>floodInterval)return 0;
+  const next=floodLimit(nextFloodTurn());
+  return next>lastFloodDepth&&!wouldEraseFloodHoldings(next)?next:0;
 }
 
 function floodRisk(tile){
@@ -57,6 +84,10 @@ function advanceFlood(){
   retreatRoutes.clear();
   const limit=floodLimit(round);
   if(limit<=lastFloodDepth)return '';
+  if(wouldEraseFloodHoldings(limit)){
+    floodStoppedAt=floodStart+Math.floor((round-floodStart)/floodInterval)*floodInterval;
+    return '침수 종료 · 마지막 보유 거점 보호';
+  }
   lastFloodDepth=limit;
   let sites=0;
   const flooded=tiles.filter(tile=>!tile.flooded&&tile.floodDepth<limit);
@@ -125,11 +156,13 @@ function renderFlood(){
   if(warning.hidden)return;
   warning.dataset.active=String(round>=floodStart);
   const label=round>=floodStart?'서든 데스 진행 중':'서든 데스 예고';
-  const countdown=phase==='done'?'침수 종료':'다음 침수까지 '+(nextFloodTurn()-round)+'턴';
-  const text=label+' · '+countdown;
+  const ended=phase==='done'||lastFloodDepth>=floodCap||floodStoppedAt!==null;
+  const warningActive=!ended&&floodWarningLimit()>0;
+  const countdown=warningActive?'다음 침수까지 '+(nextFloodTurn()-round)+'턴':'마지막 보유 거점 보호';
+  const text=ended?'침수 종료':label+' · '+countdown;
   const fullWarning=document.querySelector('#flood-warning-full');
   const compactWarning=document.querySelector('#flood-warning-compact');
-  const compact=phase==='done'?'침수 끝':'침수 '+(nextFloodTurn()-round);
+  const compact=warningActive?'침수 '+(nextFloodTurn()-round):'침수 끝';
   if(fullWarning.textContent!==text)fullWarning.textContent=text;
   if(compactWarning.textContent!==compact)compactWarning.textContent=compact;
   warning.title=text;
