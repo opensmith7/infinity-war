@@ -28,6 +28,21 @@ const boosterBonusOpen=document.querySelector('#booster-bonus-open');
 const boosterBonusRetry=document.querySelector('#booster-bonus-retry');
 const boosterBonusSkip=document.querySelector('#booster-bonus-skip');
 const boosterBonusNote=document.querySelector('#booster-bonus-note');
+const boosterBonusSquadSetting=document.querySelector('#booster-bonus-squad-setting');
+const boosterBonusSquad=document.querySelector('#booster-bonus-squad');
+const boosterBonusSquadKey='infinity-war-bonus-squad';
+let defaultBonusSquad=null;
+try{
+  const saved=Number(localStorage.getItem(boosterBonusSquadKey));
+  if(validSquad(saved,'blue'))defaultBonusSquad=saved;
+}catch{}
+boosterBonusSquad.append(...Array.from(unitSquad.options,option=>option.cloneNode(true)));
+boosterBonusSquad.value=defaultBonusSquad??0;
+boosterBonusSquad.addEventListener('change',()=>{
+  const squad=Number(boosterBonusSquad.value);
+  defaultBonusSquad=validSquad(squad,'blue')?squad:null;
+  try{localStorage.setItem(boosterBonusSquadKey,String(defaultBonusSquad??0));}catch{}
+});
 const boosterChoices=[...boosterBonusCards.querySelectorAll('button')];
 let boosterDraws=null, boosterBonuses=null, pickingBoosterBonus=false, revealingBoosterBonus=false;
 let packOpening=null, bulkOpening=null;
@@ -276,7 +291,7 @@ function claimBoosterBonus(side,index,bonus=pendingBoosterBonus(side),target=nul
     finishBoosterBonus(bonus);
     return {type,unit:existing,rank,promoted:rank>before};
   }
-  const unit=deployRecruit(side,type,tile,0);
+  const unit=deployRecruit(side,type,tile,0,side==='blue'?defaultBonusSquad:null);
   finishBoosterBonus(bonus);
   return {type,unit,site};
 }
@@ -318,6 +333,8 @@ function renderBoosterBonus(){
   boosterDrawAll.hidden=boosterDraw.hidden;
   boosterBonusCards.hidden=!choosing||retry;
   boosterBonusRetry.hidden=!retry;
+  boosterBonusSquadSetting.hidden=!choosing||(retry?!!dailyGearId(rewardCards('blue',bonus)[bonus.choice])
+    :daily&&bonus.cards.every(dailyGearId));
   boosterBonusSkip.disabled=!choosing;
   if(!choosing)return;
   if(retry){

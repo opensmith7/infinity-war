@@ -13,11 +13,16 @@ const equipment={
   greaves:{name:'질주 모듈',tier:2,move:2},
   prism:{name:'위상 프리즘',tier:3,attack:3,move:1},
   bastion:{name:'철벽 오브',tier:3,defense:3,move:1},
-  wings:{name:'천공의 날개',tier:4,flight:true},
+  wings:{name:'천공의 날개',tier:3,flight:true},
+  skybow:{name:'폭풍궁',tier:3,airPower:4},
+  bladewings:{name:'칼날 날개',tier:4,flight:true,airPower:6},
   starblade:{name:'별을 가르는 검',tier:5,attack:18}
 };
 const equipmentArt=id=>'media/equipment/'+(equipment[id]?.art??id)+'.webp';
-const equipmentEffect=item=>item.flight?'지상·해상 유닛을 공중 유닛으로 전환':item.recovery?'선공으로 격파 시 체력·병력 '+item.recovery+' 회복':[['attack','공격'],['defense','방어'],['move','이동']].filter(([key])=>item[key])
+const equipmentEffect=item=>item.flight||item.airPower?[
+  item.flight?'지상·해상 유닛을 공중 유닛으로 전환':'',
+  item.airPower?'대공 무장이 없으면 대공 위력 '+item.airPower:''
+].filter(Boolean).join(' · '):item.recovery?'선공으로 격파 시 체력·병력 '+item.recovery+' 회복':[['attack','공격'],['defense','방어'],['move','이동']].filter(([key])=>item[key])
   .map(([key,label])=>label+' +'+item[key]).join(' · ');
 const gearBonus=(unit,key)=>equipment[unit.gear]?.[key]??0;
 const hasFlightGear=unit=>baseDomain(unit)!=='air'&&gearBonus(unit,'flight');
@@ -53,9 +58,9 @@ function placeTreasure(previous=null){
   const open=reachableCampaignLand().filter(tile=>tile!==previous&&!occupied.has(tile)&&!propertyStates.has(tile)&&!fieldGear.has(tile));
   treasureTile=open[Math.floor(Math.random()*open.length)]??null;
 }
-function rollEquipment(random=Math.random){
+function rollEquipment(random=Math.random,minTier=0){
   const pools=rarities.map((_,tier)=>Object.keys(equipment)
-    .filter(id=>equipment[id].tier===tier&&!foundRelics.has(id)));
+    .filter(id=>tier>=minTier&&equipment[id].tier===tier&&!foundRelics.has(id)));
   const total=rarities.reduce((sum,[,weight],tier)=>sum+(pools[tier].length?weight:0),0);
   let roll=random()*total;
   for(const [tier,[,weight]] of rarities.entries()){
@@ -88,12 +93,12 @@ function dropGear(id,origin){
 
 function dropLostEquipment(unit){
   dropGear(unit.gear,unit.tile);
-  dropGear(unit.cargo?.gear,unit.tile);
+  for(const passenger of passengers(unit))dropGear(passenger.gear,unit.tile);
 }
 
 function claimTreasure(unit,tile){
   if(!canClaimTreasure(unit,tile))return false;
-  const id=rollEquipment();
+  const id=rollEquipment(Math.random,3);
   if(equipment[id].tier>=4)foundRelics.add(id);
   spendEquipmentAction(unit);
   placeTreasure(tile);
@@ -250,7 +255,7 @@ function renderEquipment(unit){
 function validEquipment(snapshot,properties){
   if(!Array.isArray(snapshot.relics)||!Array.isArray(snapshot.droppedGear)
     ||new Set(snapshot.relics).size!==snapshot.relics.length
-    ||snapshot.relics.some(id=>!Object.hasOwn(equipment,id)||equipment[id].tier<4))return false;
+    ||snapshot.relics.some(id=>!Object.hasOwn(equipment,id)||equipment[id].tier<4&&id!=='wings'))return false;
   const position=snapshot.treasure;
   if(position!==null||snapshot.round<floodStart){
     if(!Number.isInteger(position)||position<0||position>=snapshot.terrain.length||properties.has(position)
@@ -267,7 +272,7 @@ function validEquipment(snapshot,properties){
   }
   for(const unit of snapshot.units){
     if(unit.gear!=null)items.push(unit.gear);
-    if(unit.cargo?.gear!=null)items.push(unit.cargo.gear);
+    for(const passenger of passengers(unit))if(passenger.gear!=null)items.push(passenger.gear);
   }
   const equippedRelics=new Set();
   return items.every(id=>{

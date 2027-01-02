@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="metal" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#bdefff"/><stop offset=".28" stop-color="#39637e"/><stop offset=".58" stop-color="#93f1ff"/><stop offset="1" stop-color="#14263b"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(34 128 128)">
+    <path d="M52 62 76 67 128 225 180 67 204 62 128 241Z" fill="#081e33" stroke="#5de0f2" stroke-width="2"/>
+    <path d="M52 61 69 71 104 51 128 61 152 51 187 71 204 61 192 41 160 29 128 39 96 29 64 41Z" fill="url(#metal)" stroke="#0d263c" stroke-width="5"/>
+    <path d="m70 50 26-11 32 10 32-10 26 11" fill="none" stroke="#b8fbff" stroke-width="3"/>
+    <path d="M56 64 128 121 201 64" fill="none" stroke="#83edff" stroke-width="2"/>
+    <path d="M128 123V18m-12 17 12-26 12 26" fill="none" stroke="#e3fbff" stroke-width="4"/>
+    <path d="m115 45 13-11 13 11-13 20Z" fill="#c4faff" stroke="#257da0" stroke-width="3"/>
+    <path d="m119 97 9 6 9-6-3 23-6 11-6-11Z" fill="#5dcce9"/>
+  </g>
+</svg>

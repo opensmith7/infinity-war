@@ -58,18 +58,17 @@ function validateCampaign(record){
     ||(unit.lampClaim!=null&&(!isLamp(unit)||!Object.hasOwn(snapshot.funds,unit.lampClaim.side)
       ||!config.signatureUnits?.[unit.lampClaim.side]||unit.lampClaim.side===unit.side
       ||!Number.isInteger(unit.lampClaim.count)||unit.lampClaim.count<1||unit.lampClaim.count>=lampClaimTarget(unit)))
-    ||!validCargo(unit)
-    ||(unit.cargo&&!validCeoCompany(unit.cargo,record.original))))return false;
+    ||passengers(unit).some(cargo=>!validCeoCompany(cargo,record.original))))return false;
   if(!Number.isInteger(snapshot.cursor)||snapshot.cursor<0||snapshot.cursor>=snapshot.terrain.length)return false;
   return snapshot.selection===null||snapshot.units.some(unit=>unit.position===snapshot.selection&&unit.side==='blue');
 }
 
 function validCargo(unit){
-  const cargo=unit.cargo;
-  if(cargo==null)return true;
-  return canCarry(unit,cargo)&&validRank(cargo.rank)&&validSquad(cargo.squad,unit.side)&&validCapacity(cargo)&&validDrainGrowth(cargo)&&validDeitySummon(cargo)&&Number.isSafeInteger(cargo.hp)&&cargo.hp>=1&&cargo.hp<=maxHealth(cargo)
+  if(unit.reserveCargo!=null&&(unit.type!=='carrier'||!unit.cargo||!Array.isArray(unit.reserveCargo)
+    ||unit.reserveCargo.length>=carrierCapacity))return false;
+  return passengers(unit).every(cargo=>cargo&&canCarry(unit,cargo)&&validRank(cargo.rank)&&validSquad(cargo.squad,unit.side)&&validCapacity(cargo)&&validDrainGrowth(cargo)&&validDeitySummon(cargo)&&Number.isSafeInteger(cargo.hp)&&cargo.hp>=1&&cargo.hp<=maxHealth(cargo)
     &&(cargo.readyTurn==null||validAmount(cargo.readyTurn))
-    &&(cargo.revealedUntil==null||validAmount(cargo.revealedUntil));
+    &&(cargo.revealedUntil==null||validAmount(cargo.revealedUntil)));
 }
 
 function loadJournal(){
@@ -95,6 +94,8 @@ function campaignOptions(){
     .map(([label,record])=>({label,record}));
 }
 
+const serializePassenger=cargo=>({type:cargo.type,hp:cargo.hp,...(cargo.deitySummon?{deitySummon:true}:{}),...(cargo.drainGrowth===undefined?{}:{drainGrowth:cargo.drainGrowth}),...(cargo.capacity==null?{}:{capacity:cargo.capacity}),gear:cargo.gear??null,rank:unitRank(cargo),squad:cargo.squad??null,readyTurn:cargo.readyTurn??null,...(cargo.ceoCompany==null?{}:{ceoCompany:cargo.ceoCompany}),...(cargo.signatureOrigin==null?{}:{signatureOrigin:cargo.signatureOrigin}),revealedUntil:cargo.revealedUntil??null});
+
 function createCampaignRecord(){
   const orbitals=savedOrbitals();
   const snapshot={
@@ -103,7 +104,7 @@ function createCampaignRecord(){
     ...(orbitals.length?{orbitals}:{}),
     ...(signaturePurchases.size?{signaturePurchases:[...signaturePurchases]}:{}),
     ...(boosterDraws?{boosterDraws:structuredClone(boosterDraws),boosterBonuses:structuredClone(boosterBonuses)}:{}),
-    version:saveVersion,mission:'random',round,squadOrders,
+    version:saveVersion,mission:'random',round,squadOrders,elapsedMs:battleElapsedMs(),
     treasure:treasureTile?index(treasureTile.x,treasureTile.y):null,relics:[...foundRelics],
     droppedGear:[...fieldGear].map(([tile,id])=>({position:index(tile.x,tile.y),id})),
     funds:{...treasury},terrain:tiles.map(tile=>tile.key).join(''),
@@ -111,7 +112,9 @@ function createCampaignRecord(){
       side:unit.side,type:unit.type,hp:unit.hp,...(unit.deitySummon?{deitySummon:true}:{}),...(unit.drainGrowth===undefined?{}:{drainGrowth:unit.drainGrowth}),...(unit.capacity==null?{}:{capacity:unit.capacity}),rank:unitRank(unit),squad:unit.squad??null,moved:unit.moved,fired:unit.fired,gear:unit.gear??null,
       readyUntil:unit.readyTurn??null,...(unit.signatureOrigin==null?{}:{signatureOrigin:unit.signatureOrigin}),...(unit.ceoCompany==null?{}:{ceoCompany:unit.ceoCompany}),position:index(unit.tile.x,unit.tile.y),
       revealedUntil:unit.revealedUntil??null,lampUntil:unit.lampUntil??null,lampClaim:unit.lampClaim??null,
-      cargo:unit.cargo?{type:unit.cargo.type,hp:unit.cargo.hp,...(unit.cargo.deitySummon?{deitySummon:true}:{}),...(unit.cargo.drainGrowth===undefined?{}:{drainGrowth:unit.cargo.drainGrowth}),...(unit.cargo.capacity==null?{}:{capacity:unit.cargo.capacity}),gear:unit.cargo.gear??null,rank:unitRank(unit.cargo),squad:unit.cargo.squad??null,readyTurn:unit.cargo.readyTurn??null,...(unit.cargo.ceoCompany==null?{}:{ceoCompany:unit.cargo.ceoCompany}),...(unit.cargo.signatureOrigin==null?{}:{signatureOrigin:unit.cargo.signatureOrigin}),revealedUntil:unit.cargo.revealedUntil??null}:null
+      cargo:unit.cargo?serializePassenger(unit.cargo):null,
+      ...(unit.reserveCargo?.length?{reserveCargo:unit.reserveCargo.map(serializePassenger)}:{}),
+      ...(unit.carrierLaunchRound===round?{carrierLaunchRound:round}:{})
     })),
     sites:[...propertyStates].map(([tile,site])=>({
       position:index(tile.x,tile.y),owner:site.owner,progress:site.progress,...(site.autoRecruit?{autoRecruit:{...site.autoRecruit}}:{})
@@ -161,10 +164,11 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
     boosterBonuses=snapshot.boosterBonuses?structuredClone(snapshot.boosterBonuses):defaultBoosterBonuses(boosterDraws);
   }
   round=snapshot.round;
+  startBattleClock(snapshot.elapsedMs);
   for(const side of snapshot.signaturePurchases??[])signaturePurchases.add(side);
   for(const {side,position,launched} of snapshot.orbitals??[])setOrbitalDeployment(side,tiles[position],launched);
   treasureTile=tiles[snapshot.treasure];
-  foundRelics=new Set(snapshot.relics);
+  foundRelics=new Set(snapshot.relics.filter(id=>equipment[id].tier>=4));
   fieldGear=new Map(snapshot.droppedGear.map(({position,id})=>[tiles[position],id]));
   restoreSquadOrders(snapshot.squadOrders);
   for(const side of factions)treasury[side]=Math.min(goldLimit,snapshot.funds[side]);
@@ -176,7 +180,8 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
   units=snapshot.units.map(saved=>({
     type:saved.type,side:saved.side,hp:saved.hp,capacity:saved.capacity,drainGrowth:saved.drainGrowth,deitySummon:saved.deitySummon,gear:saved.gear,rank:saved.rank,squad:saved.squad,ceoCompany:saved.ceoCompany,signatureOrigin:saved.signatureOrigin,tile:tiles[saved.position],
     moved:saved.moved,fired:saved.fired,readyTurn:saved.readyUntil??undefined,
-    revealedUntil:saved.revealedUntil??undefined,lampUntil:saved.lampUntil??undefined,lampClaim:saved.lampClaim?{...saved.lampClaim}:undefined,cargo:saved.cargo?{...saved.cargo,side:saved.side}:null
+    revealedUntil:saved.revealedUntil??undefined,lampUntil:saved.lampUntil??undefined,lampClaim:saved.lampClaim?{...saved.lampClaim}:undefined,cargo:saved.cargo?{...saved.cargo,side:saved.side}:null,
+    reserveCargo:saved.reserveCargo?.map(cargo=>({...cargo,side:saved.side})),carrierLaunchRound:saved.carrierLaunchRound
   }));
   for(const saved of snapshot.sites){
     const tile=tiles[saved.position], property=propertyStates.get(tile);
@@ -206,6 +211,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
 }
 
 function showTitleScreen(){
+  stopBattleClock();
   const choices=campaignOptions();
   loadCampaignButton.disabled=!choices.length;
   document.querySelector('#load-hint').textContent=choices.length?'':'저장 없음';

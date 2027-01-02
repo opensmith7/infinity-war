@@ -13,7 +13,7 @@ function saveTurn(){
   if(!treasury||phase!=='blue')return;
   clearAbandonedCaptures();
   const snapshot={
-    version:saveVersion, mission:mission.value, round, squadOrders,
+    version:saveVersion, mission:mission.value, round, squadOrders, elapsedMs:battleElapsedMs(),
     funds:{...treasury},
     services:[...tileServices].filter(([,usedRound])=>usedRound===round).map(([tile])=>index(tile.x,tile.y)),
     terrain:tiles.map(tile=>tile.key).join(''),
@@ -60,6 +60,7 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
   const original=config.field.join('');
   const sides=new Set(config.formation.map(([side])=>side));
   if(!snapshot||snapshot.version!==saveVersion||snapshot.mission!==id
+    ||(snapshot.elapsedMs!==undefined&&!validAmount(snapshot.elapsedMs))
     ||!Number.isSafeInteger(snapshot.round+1)||snapshot.round<minimumRound
     ||[...sides].some(side=>!validAmount(snapshot.funds?.[side]))
     ||typeof snapshot.terrain!=='string'||snapshot.terrain.length!==original.length
@@ -108,9 +109,10 @@ function validSnapshot(snapshot,id,preset=null,config=missions[id],minimumRound=
     if(!unit||(!sides.has(unit.side)&&!(id==='random'&&(isNeutralLamp(unit)||isNeutralZombie(unit))))||(!allowedTypes.has(unit.type)&&!isNeutralZombie(unit))||!validRank(unit.rank)||!validSquad(unit.squad,unit.side)||!validCapacity(unit)||!validDrainGrowth(unit)||!validDeitySummon(unit)||!Number.isSafeInteger(unit.hp)||unit.hp<1||unit.hp>maxHealth(unit)
       ||!Number.isInteger(unit.position)||unit.position<0||unit.position>=original.length
       ||submerged.has(unit.position)||occupying.has(unit.position)||!Number.isFinite(movementCost(unit,{key:snapshot.terrain[unit.position],navigableRiver:riverPositions.has(unit.position)})))return false;
+    if(unit.carrierLaunchRound!=null&&(unit.carrierLaunchRound!==snapshot.round||id!=='random'))return false;
     if(['moved','fired'].some(key=>unit[key]!==undefined&&typeof unit[key]!=='boolean'))return false;
-    if(!validCeoCompany(unit,original))return false;
-    for(const member of [unit,unit.cargo].filter(Boolean)){
+    if(!validCeoCompany(unit,original)||!validCargo(unit))return false;
+    for(const member of [unit,...passengers(unit)]){
       if(!allowedTypes.has(member.type)&&!isNeutralZombie(member))return false;
       const origin=member.signatureOrigin??unit.side;
       if(member.signatureOrigin!=null&&(!emissaryFaction||!sides.has(origin)
@@ -208,6 +210,7 @@ function resumeSavedTurn(preset=null){
   }
   reset(preset);
   round=snapshot.round;
+  startBattleClock(snapshot.elapsedMs);
   restoreSquadOrders(snapshot.squadOrders);
   for(const side of factions)treasury[side]=Math.min(goldLimit,snapshot.funds[side]);
   for(let i=0;i<tiles.length;i++)tiles[i].key=snapshot.terrain[i];
