@@ -12,20 +12,20 @@ const terrain = {
   w:['바다','#275872',Infinity,0], s:['모래사장','#a18e60',1,0],
   B:['벡터 본부','#496b69',1,2], R:['베일 본부','#80574b',1,2], Y:['노바 본부','#a39251',1,2], J:['오닉스 본부','#4d8469',1,2]
 };
-const infantryStats={move:3,min:1,max:1,attacks:{land:4}};
+const infantryStats={biological:true,move:3,min:1,max:1,attacks:{land:4}};
 const types = {
   infantry:{name:'보병',...infantryStats},
   ceo:{name:'CEO',...infantryStats},
   tank:{name:'전차', vehicle:true, move:4, min:1, max:1, attacks:{land:6,surface:4}},
-  artillery:{name:'포병', vehicle:true, move:2, min:2, max:3, attacks:{land:5,surface:4}},
+  artillery:{name:'포병', biological:true, vehicle:true, move:2, min:2, max:3, attacks:{land:5,surface:4}},
   fighter:{name:'전투기', mark:'기', domain:'air', move:6, min:1, max:1, attacks:{fixed:7,rotor:6}},
   helicopter:{name:'중공격 헬기', mark:'헬', domain:'air', targetClass:'rotor', move:4, min:1, max:2, attacks:{land:5,fixed:1,rotor:3,surface:4}, vehicleBonus:2},
   patrol:{name:'경비정', mark:'정', sonar:2, domain:'sea', move:4, min:1, max:2, attacks:{rotor:4,surface:5,submerged:5}},
   landing:{name:'상륙함', mark:'함', domain:'sea', transport:'beach', move:3, attacks:{}},
   scout:{name:'정찰차', mark:'찰', vehicle:true, groundSensor:3, move:6, min:1, max:1, attacks:{land:3}},
-  antitank:{name:'대전차 보병', mark:'대', move:3, min:1, max:2, attacks:{land:3}, vehicleBonus:4},
-  engineer:{name:'공병', mark:'공', move:3, min:1, max:1, attacks:{land:2}},
-  mortar:{name:'박격포반', mark:'박', move:3, min:2, max:2, attacks:{land:4}},
+  antitank:{name:'대전차 보병', mark:'대', biological:true, move:3, min:1, max:2, attacks:{land:3}, vehicleBonus:4},
+  engineer:{name:'공병', mark:'공', biological:true, move:3, min:1, max:1, attacks:{land:2}},
+  mortar:{name:'박격포반', mark:'박', biological:true, move:3, min:2, max:2, attacks:{land:4}},
   recovery:{name:'구난차', mark:'구', vehicle:true, move:4, attacks:{}},
   apc:{name:'수송 장갑차', mark:'장', vehicle:true, transport:'land', move:5, min:1, max:1, attacks:{land:3}},
   rocket:{name:'로켓 포병', mark:'로', vehicle:true, move:2, min:2, max:3, attacks:{land:5}, splash:3},
@@ -53,10 +53,11 @@ const types = {
   wukong:{name:'손오공',mark:'오',domain:'air',hp:16,move:5,min:1,max:2,attacks:{land:7,fixed:5,rotor:5,surface:4}},
   wukongClone:{name:'손오공 분신',mark:'분',...infantryStats},
   ufo:{name:'UFO',mark:'U',domain:'air',transport:'universal',hp:20,move:0,min:1,max:1,attacks:{land:2,fixed:2,rotor:2,surface:2}},
-  michael:{name:'대천사 미카엘',mark:'미',domain:'air',hp:18,move:5,min:1,max:1,attacks:{land:1,fixed:1,rotor:1}},
+  michael:{name:'대천사 미카엘',biological:true,mark:'미',domain:'air',hp:18,move:5,min:1,max:1,attacks:{land:1,fixed:1,rotor:1}},
+  zombie:{name:'좀비',mark:'좀',hp:10,move:2,min:1,max:1,attacks:{land:1}},
   teacher:{name:'선생님',mark:'선',hp:10,move:3,attacks:{},firstCounterPower:3},
-  vampire:{name:'뱀파이어',mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
-  genie:{name:'램프의 지니',mark:'지',hp:15,domain:'air',move:9,min:1,max:2,sonar:2,attacks:{land:11,fixed:11,rotor:11,surface:11,submerged:11}},
+  vampire:{name:'뱀파이어',biological:true,mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
+  genie:{name:'램프의 지니',biological:true,mark:'지',hp:15,domain:'air',move:9,min:1,max:2,sonar:2,attacks:{land:11,fixed:11,rotor:11,surface:11,submerged:11}},
   carrier:{name:'항공모함', mark:'모', domain:'sea', transport:'air', move:3, attacks:{}}
 };
 const matchupBonuses={
@@ -78,9 +79,10 @@ const unitRoles = {
   wukongClone:'보병과 같은 능력으로 이동·공격·점령할 수 있습니다. 소환 다음 턴부터 행동합니다.',
   ufo:'턴마다 비어 있고 침수되지 않은 지도 칸 어디든 순간이동합니다. 인접 아군 유닛 1기를 태우고, 탑승 유닛이 설 수 있는 인접 빈칸에 내립니다. 하차한 유닛은 다음 턴부터 행동합니다.',
   michael:'심판의 검으로 인접한 지상·공중 적을 공격합니다. 기본 위력은 대상의 계급에 따라 이병 1에서 5성 장군 18까지 계급당 1씩 증가합니다.',
+  zombie:'감염 대상에게 피해를 주면 중립 좀비로 바꿉니다. 천공의 날개를 장착하면 공중 유닛도 공격할 수 있습니다. 좀비끼리는 공격할 수 없으며, 인접 중립 좀비를 흡수하면 현재·최대 체력이 합쳐집니다. 기본 공격력은 현재 체력의 30%(내림, 최소 1)이며 회복·승급·거점 점령은 불가능합니다.',
   teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
   vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈량이 대상의 최대 체력·병력의 10% 이상이면 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
-  emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 특수 유닛은 회유할 수 없습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
+  emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 특수 유닛과 좀비는 회유할 수 없습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
   scout:'이동력 6으로 빠르게 이동하고, 3칸 안의 지상 은폐 유닛을 탐지합니다.',
   antitank:'차량에 추가 피해를 줍니다.',
   engineer:'가교(＋)를 놓거나 물가에서 수로(≈)를 팝니다. 둘 다 행동을 사용합니다.',
@@ -230,7 +232,9 @@ const terrainName=tile=>tile.flooded?'침수 해역 · 진입 불가':propertySt
 const isNeutralLamp=unit=>unit?.type==='genie'&&unit.side===null;
 const isLamp=unit=>isNeutralLamp(unit)||unit?.lampUntil!=null;
 const lampClaimTarget=lamp=>isNeutralLamp(lamp)?1:3;
-const unitFactionName=unit=>isNeutralLamp(unit)?'중립':sideNames[unit.side];
+const isZombie=unit=>unit?.type==='zombie';
+const isNeutralZombie=unit=>isZombie(unit)&&unit.side===null;
+const unitFactionName=unit=>unit.side===null?'중립':sideNames[unit.side];
 
 function reachableCampaignLand(){
   const reachableLand=new Set([...bases.values()].filter(tile=>tile&&!tile.flooded));
@@ -301,7 +305,7 @@ const domain=unit=>hasFlightGear(unit)?'air':baseDomain(unit);
 const rankNames=['이병','일병','상병','병장','하사','중사','상사','소위','중위','대위',
   '소령','중령','대령','1성 장군','2성 장군','3성 장군','4성 장군','5성 장군'];
 const startingRank=unit=>types[unit.type].signature?13:0;
-const unitRank=unit=>Math.max(unit.rank??0,startingRank(unit));
+const unitRank=unit=>isZombie(unit)?0:Math.max(unit.rank??0,startingRank(unit));
 const earnedRanks=unit=>unitRank(unit)-startingRank(unit);
 const rankName=unit=>rankNames[unitRank(unit)];
 const canAbsorbType=type=>!types[type].signature&&type!=='genie'&&type!=='dragonKnight'&&type!=='wukongClone';
@@ -312,8 +316,10 @@ function canStartAbsorption(unit){
 }
 
 function canAbsorbDonor(unit,target){
-  return target?.side===unit.side&&target.type===unit.type&&unitRank(unit)>unitRank(target)
-    &&!target.cargo&&Number.isSafeInteger(maxHealth(unit)+maxHealth(target));
+  if(!target||target===unit||target.type!==unit.type||target.cargo
+    ||!Number.isSafeInteger(maxHealth(unit)+maxHealth(target)))return false;
+  if(isZombie(unit))return isNeutralZombie(target)||target.side===unit.side;
+  return target.side===unit.side&&unitRank(unit)>unitRank(target);
 }
 
 function absorptionTargets(unit){
@@ -396,9 +402,14 @@ function targetClass(unit){
   if(hasFlightGear(unit))return 'rotor';
   return types[unit.type].targetClass??({air:'fixed',sea:'surface',land:'land'})[domain(unit)];
 }
+const zombiePower=unit=>Math.max(1,Math.floor(unit.hp*.3));
+const wingedZombieAttacks={...types.zombie.attacks,fixed:1,rotor:1};
+const unitAttacks=unit=>isZombie(unit)&&hasFlightGear(unit)?wingedZombieAttacks:types[unit.type].attacks;
 function targetPower(unit,target){
-  const base=isNeutralLamp(target)?0:types[unit.type].attacks[targetClass(target)]??0;
-  return base?base+(unit.type==='michael'?unitRank(target):unit.drainGrowth??0):0;
+  const base=isNeutralLamp(target)||(isZombie(unit)&&isZombie(target))?0:unitAttacks(unit)[targetClass(target)]??0;
+  if(!base)return 0;
+  if(isZombie(unit))return zombiePower(unit);
+  return base+(unit.type==='michael'?unitRank(target):unit.drainGrowth??0);
 }
 function judgmentLabel(unit,target){
   const power=unit?.type==='michael'?targetPower(unit,target):0;
@@ -449,7 +460,7 @@ function damage(unit,target,from=unit.tile,power=targetPower(unit,target)){
   if(!power)return 0;
   const cover=domain(target)==='land'&&unit.type!=='mortar'?terrainDefense(target.tile):0;
   const bonus=matchupBonus(unit,target);
-  const base=power*(1+santaAttackBonus(unit,from))+bonus+gearBonus(unit,'attack')-gearBonus(target,'defense')-(unit.hp<=maxHealth(unit)*.4?1:0)-cover+elevationBonus(unit,from);
+  const base=power*(1+santaAttackBonus(unit,from))+bonus+gearBonus(unit,'attack')-gearBonus(target,'defense')-(!isZombie(unit)&&unit.hp<=maxHealth(unit)*.4?1:0)-cover+elevationBonus(unit,from);
   const modifier=(1+earnedRanks(unit)*.04)*(1-earnedRanks(target)*.02);
   if(target.type==='dragonKnight')return 1;
   const amount=Math.max(1,Math.round(base*modifier));
@@ -457,7 +468,8 @@ function damage(unit,target,from=unit.tile,power=targetPower(unit,target)){
 }
 function describeAttack(unit){
   if(isLamp(unit))return '램프 휴면 · 점령 '+lampClaimLabel(unit);
-  const {attacks,min,max,vehicleBonus}=types[unit.type];
+  const {min,max,vehicleBonus}=types[unit.type];
+  const attacks=unitAttacks(unit);
   const targets=[
     attacks.land?'지상':'',
     attacks.fixed&&attacks.rotor?'공중':attacks.fixed?'공중(헬기 제외)':attacks.rotor?'공중(헬기만)':'',
@@ -469,6 +481,7 @@ function describeAttack(unit){
     .map(([type,bonus])=>types[type].name+' +'+bonus);
   return '사거리 '+range+'칸 · 공격 대상 '+targets.join(' / ')
     +(unit.type==='michael'?' · 심판의 검 1~18':'')
+    +(isZombie(unit)?' · 기본 공격력 '+zombiePower(unit):'')
     +(unit.drainGrowth?' · 흡혈 성장 공격력 +'+unit.drainGrowth:'')
     +(vehicleBonus?' · 차량 +'+vehicleBonus:'')
     +(counters.length?' · 특수 상성 '+counters.join(' / '):'');
@@ -499,11 +512,29 @@ function move(unit,tile,{playMovementSound=false}={}){
   message=types[unit.type].name+(unit.type==='ufo'?' 순간이동 완료.':' 이동 완료.');
   if(restGenie(unit))message+=' · 램프 상태로 전환';
   checkCapture(unit);
-  return claimTreasure(unit,tile);
+  return unit.side!==null&&claimTreasure(unit,tile);
 }
 function checkCapture(unit){
   if(!treasury&&isBasicInfantry(unit)&&unit.tile.key===(unit.side==='blue'?'R':'B'))finish(unit.side,'적 본부를 점령했습니다.');
 }
+function zombieInfects(source,target,loss){
+  return isZombie(source)&&loss>0&&!isNeutralLamp(target)
+    &&(types[target.type].biological===true||isArmoredCeo(target));
+}
+
+function infectWithZombie(target){
+  const fits=tile=>Number.isFinite(movementCost({type:'zombie'},tile));
+  // An infected air unit can turn over water, so place its ground zombie on dry land.
+  const tile=fits(target.tile)?target.tile:tiles.reduce((nearest,candidate)=>{
+    if(!fits(candidate)||at(candidate))return nearest;
+    return !nearest||distance(candidate,target.tile)<distance(nearest,target.tile)?candidate:nearest;
+  },null);
+  units=units.filter(unit=>unit!==target);
+  if(tile)units.push({type:'zombie',side:null,tile,hp:types.zombie.hp,moved:true,fired:true});
+  dropLostEquipment(target);
+  if(selected===target)selected=null;
+}
+
 function exchange(attacker,defender,from=attacker.tile){
   const firstCounterPower=types[defender.type].firstCounterPower;
   if(firstCounterPower&&!unitParalyzed(defender)){
@@ -521,11 +552,12 @@ function exchange(attacker,defender,from=attacker.tile){
   const exposed={...attacker,tile:from};
   if(attacker.type==='submarine'||types[attacker.type].concealed)exposed.revealedUntil=round+1;
   let reason='';
-  if(!defenderRemaining)reason='방어대 격파';
+  if(zombieInfects(attacker,defender,defenderLoss))reason='좀비 감염';
+  else if(!defenderRemaining)reason='방어대 격파';
   else if(attacker.type==='genie')reason='지니의 선공에는 반격할 수 없습니다.';
   else if(!visible(exposed,defender.side))reason='공격대 탐지 불가';
   else reason=weaponStatus(survivor,exposed,survivor.tile);
-  const attackerLoss=reason?0:Math.min(attacker.hp,Math.ceil(damage(survivor,exposed)*defenderRemaining/maxHealth(defender)));
+  const attackerLoss=reason?0:Math.min(attacker.hp,Math.ceil(damage(survivor,exposed)*(isZombie(survivor)?1:defenderRemaining/maxHealth(defender))));
   return {defenderLoss,attackerLoss,reason};
 }
 function recordShot(unit){
@@ -534,6 +566,7 @@ function recordShot(unit){
   if(reload)unit.readyTurn=round+reload;
 }
 function killRecovery(unit){
+  if(isZombie(unit))return 0;
   const missing=Math.max(0,maxHealth(unit)-unit.hp);
   return unit.type==='dragonKnight'?missing:Math.min(gearBonus(unit,'recovery'),missing);
 }
@@ -567,6 +600,17 @@ function attack(unit,target){
     if(firstCounterLoss===undefined)recordShot(target);
     unit.hp-=attackerLoss;
   }
+  const defenderInfected=zombieInfects(unit,target,defenderLoss);
+  const attackerInfected=zombieInfects(target,unit,attackerLoss);
+  const infected=[];
+  for(const converted of [defenderInfected&&target,attackerInfected&&unit]){
+    if(!converted)continue;
+    infected.push(unitDisplayName(converted)+' · 중립 좀비로 변이');
+    infectWithZombie(converted);
+    if(converted.type==='genie'&&territoryVictory()&&placeNeutralLamp(converted.tile)){
+      infected.push('중립 램프가 다른 곳에 출현');
+    }
+  }
   const recovery=target.hp<=0&&unit.hp>0?killRecovery(unit):0;
   const defenderRecovery=unit.hp<=0&&target.hp>0&&target.type==='dragonKnight'?killRecovery(target):0;
   unit.hp+=recovery;
@@ -574,7 +618,7 @@ function attack(unit,target){
   const enteredLamp=restGenie(unit);
   const promotions=[];
   for(const participant of [unit,target]){
-    if(participant.hp<=0||unitRank(participant)===rankNames.length-1)continue;
+    if(isZombie(participant)||!units.includes(participant)||participant.hp<=0||unitRank(participant)===rankNames.length-1)continue;
     participant.rank=unitRank(participant)+1;
     promotions.push(types[participant.type].name+' '+rankName(participant)+' 승급');
   }
@@ -588,14 +632,18 @@ function attack(unit,target){
     +(splashLoss?' · 인접 적 합계 '+splashLoss+' 피해':'')
     +killRecoveryReport(attacker,defender,recovery,defenderRecovery)
     +(enteredLamp?' · 램프 상태로 전환':'')
+    +(infected.length?' · '+infected.join(' / '):'')
     +(promotions.length?' · '+promotions.join(' / '):'');
-  if(units.some(other=>other.hp<=0)){
+  const casualties=units.some(other=>other.hp<=0);
+  if(casualties){
     const fallenGenie=units.find(other=>other.hp<=0&&(other.type==='genie'||other.cargo?.type==='genie'));
     const fallen=units.filter(other=>other.hp<=0);
     units=units.filter(other=>other.hp>0);
     for(const other of fallen)dropLostEquipment(other);
     if(fallenGenie&&territoryVictory()&&placeNeutralLamp(fallenGenie.tile))message+=' · 중립 램프가 다른 곳에 출현';
     if(selected?.hp<=0)selected=null;
+  }
+  if(attackerInfected||defenderInfected||casualties){
     const defeated=territoryVictory()?[]:factions.filter(side=>unitsBefore.has(side)&&factionDefeated(side));
     if(factions.length===2&&defeated.length)finish(defeated[0]===unit.side?target.side:unit.side,'상대 유닛을 모두 격파했습니다.');
     else{
@@ -603,11 +651,13 @@ function attack(unit,target){
       if(phase!=='done'&&!territoryVictory())checkStalemate();
     }
   }
-  return {attacker,defender,attackerLoss,defenderLoss,splashLoss,recovery,defenderRecovery,reason,promotions,firstCounterLoss,reflectedLoss};
+  return {attacker,defender,attackerLoss,defenderLoss,splashLoss,recovery,defenderRecovery,reason,promotions,infected,attackerInfected,defenderInfected,firstCounterLoss,reflectedLoss};
 }
 function exchangeScore(unit,target,from=unit.tile){
   const {defenderLoss,attackerLoss}=exchange(unit,target,from);
-  return defenderLoss-attackerLoss+(defenderLoss===target.hp?5:0)-(attackerLoss===unit.hp?5:0);
+  const removesDefender=defenderLoss===target.hp||zombieInfects(unit,target,defenderLoss);
+  const removesAttacker=attackerLoss===unit.hp||zombieInfects(target,unit,attackerLoss);
+  return defenderLoss-attackerLoss+(removesDefender?5:0)-(removesAttacker?5:0);
 }
 function factionDefeated(side){
   if(territoryVictory())return !activeFactions().includes(side);
@@ -622,6 +672,7 @@ function finishSpecialTurn(side,roll=Math.random){
     const neighbors=santa.tile.neighbors.map(at).filter(Boolean);
     const allies=neighbors.filter(unit=>unit.side===side&&!isLamp(unit));
     for(const ally of allies){
+      if(isZombie(ally))continue;
       const maximum=maxHealth(ally);
       ally.hp=Math.min(maximum,ally.hp+Math.ceil(maximum*.1));
     }
@@ -638,7 +689,7 @@ function finishSpecialTurn(side,roll=Math.random){
     if(unit.type==='sentinel'){
       for(const tile of unit.tile.neighbors){
         const ally=at(tile);
-        if(ally?.side===side)ally.hp=Math.min(maxHealth(ally),ally.hp+2);
+        if(ally?.side===side&&!isZombie(ally))ally.hp=Math.min(maxHealth(ally),ally.hp+2);
       }
     }
     if(unit.type==='deity'){
@@ -789,16 +840,16 @@ function supportAction(unit,tile,from=unit?.tile){
   if(!unit||unit.fired||unitParalyzed(unit)||distance(from,tile)!==1)return '';
   const target=at(tile);
   if(unit.type==='teacher'&&target?.side===unit.side
-    &&!isLamp(target)&&unitRank(target)<rankNames.length-1)return '승급';
+    &&!isLamp(target)&&!isZombie(target)&&unitRank(target)<rankNames.length-1)return '승급';
   if(unit.type==='vampire'&&target?.side&&target.side!==unit.side&&target.hp>=5
     &&visible(target,unit.side)&&!weaponStatus(unit,target,from))return '흡혈';
-  if(unit.type==='emissary'&&target?.side&&target.side!==unit.side&&!types[target.type].signature
+  if(unit.type==='emissary'&&target?.side&&target.side!==unit.side&&!types[target.type].signature&&!isZombie(target)
     &&target.hp<unit.hp&&unitRank(target)<unitRank(unit)&&visible(target,unit.side)&&!isLamp(target))return '회유';
   if(unit.type==='engineer'&&!target){
     if(tile.key==='q')return '가교';
     if(tile.key==='c'&&tile.neighbors.some(next=>Number.isFinite(movementCost({type:'patrol'},next))))return '수로';
   }
-  if(target?.side===unit.side&&target.hp<maxHealth(target)&&((unit.type==='recovery'&&domain(target)==='land'&&!types[target.type].signature)
+  if(target?.side===unit.side&&!isZombie(target)&&target.hp<maxHealth(target)&&((unit.type==='recovery'&&domain(target)==='land'&&!types[target.type].signature)
     ||(unit.type==='rescue'&&domain(target)==='air')))return '수리';
   return '';
 }
@@ -871,7 +922,7 @@ function inspectedUnit(){
 }
 
 function allyActions(unit,target){
-  if(!unit||target?.side!=='blue'||unit.side!=='blue'||phase!=='blue'||autoProgress
+  if(!unit||!target||(target.side!=='blue'&&!(isZombie(unit)&&isNeutralZombie(target)))||unit.side!=='blue'||phase!=='blue'||autoProgress
     ||turnRunning||engagement.open||equipmentPanel.open||distance(unit.tile,target.tile)!==1)return [];
   const actions=[];
   const operation=supportAction(unit,target.tile);
@@ -1121,7 +1172,7 @@ function render(focus=false){
         unit&&(unitFactionName(unit)+' '+unitDisplayName(unit)+' · '+rankName(unit)+' · 체력 '+unit.hp),
         unitParalyzed(unit)&&orbitalLockdownLabel,actionable&&'행동 가능',unit?.gear&&('장착 장비 '+equipment[unit.gear].name),unit?.cargo&&(types[unit.cargo.type].name+' 수송 중'),transport&&(unit?'탑승 가능':selected?.type==='carrier'?'출격 가능':'하차 가능'),
         operation&&(operation==='흡혈'?describeVampireDrain(selected,unit):operation+' 가능'),unit&&isLamp(unit)&&('램프 점령 '+lampClaimLabel(unit)),lampClaim&&'램프 점령 시도 가능',
-        dropped&&(equipment[dropped].name+' · 턴 종료 시 소멸'),treasure&&(treasureClaim?'보물 상자 열기 가능':'보물 상자'),moving&&'이동 가능',orbitalTarget&&'위성 배치 가능',blocked,attacking&&judgmentLabel(selected,unit),attacking&&('공격 가능 · 주는 피해 '+forecast.defenderLoss+' · 받는 반격 '+forecast.attackerLoss)
+        dropped&&(equipment[dropped].name+' · 턴 종료 시 소멸'),treasure&&(treasureClaim?'보물 상자 열기 가능':'보물 상자'),moving&&'이동 가능',orbitalTarget&&'위성 배치 가능',blocked,attacking&&judgmentLabel(selected,unit),forecast?.reason==='좀비 감염'&&'좀비 감염',attacking&&('공격 가능 · 주는 피해 '+forecast.defenderLoss+' · 받는 반격 '+forecast.attackerLoss)
       ].filter(Boolean).join(', '));
     }
     const marker=unit&&isLamp(unit)&&(lampClaim||unit.lampClaim)?(unit.lampClaim?.count??0)+'/'+lampClaimTarget(unit):operation==='가교'?'＋':operation==='수로'?'≈':operation==='수리'?'✚':isOptionalCombatAbility(operation)?operation:transport?'⇄':moving?'◇':'';
@@ -1196,7 +1247,7 @@ function aiTurnUnits(side){
 
 function seekAbsorption(unit,options,enemies){
   if(!canStartAbsorption(unit))return false;
-  const foes=enemies.filter(enemy=>enemy.side&&!isLamp(enemy)&&visible(enemy,unit.side));
+  const foes=enemies.filter(enemy=>enemy.side&&!isLamp(enemy)&&!(isZombie(unit)&&isZombie(enemy))&&visible(enemy,unit.side));
   const unsafe=tile=>floodRisk(tile)||foes.some(enemy=>
     distance(tile,enemy.tile)<=Math.max(3,types[unit.type].max,types[enemy.type].max));
   if(unsafe(unit.tile))return false;
@@ -1212,6 +1263,29 @@ function seekAbsorption(unit,options,enemies){
     return true;
   }
   return false;
+}
+
+function neutralZombieAction(unit){
+  unit.moved=unit.fired=false;
+  if(retreatFromFlood(unit))return;
+  const strike=()=>unit.tile.neighbors.map(at).find(enemy=>enemy&&canAttack(unit,enemy));
+  const target=strike();
+  if(target)return attack(unit,target);
+  const donor=unit.tile.neighbors.map(at).find(other=>canAbsorbDonor(unit,other));
+  if(donor){combineUnits(unit,donor);return;}
+  const enemies=units.filter(other=>other.side!==null&&targetPower(unit,other)&&visible(other,null));
+  const nearest=tile=>enemies.reduce((range,enemy)=>Math.min(range,distance(tile,enemy.tile)),Infinity);
+  let destination=unit.tile, best=nearest(unit.tile);
+  if(!Number.isFinite(best))return;
+  for(const tile of reachable(unit).keys()){
+    if(floodRisk(tile))continue;
+    const range=nearest(tile);
+    if(range<best){destination=tile;best=range;}
+  }
+  if(destination===unit.tile)return;
+  move(unit,destination);
+  const next=strike();
+  if(next)return attack(unit,next);
 }
 
 function enemyAction(unit,orders=null){
@@ -1452,6 +1526,7 @@ async function advanceTurn(automated){
   const expiredGear=fieldGear.size;
   fieldGear.clear();
   const expirationNotice=expiredGear?'미획득 장비 '+expiredGear+'개 소멸':'';
+  const neutralZombies=own(null).filter(isZombie);
   let lampNotice=repelLampAtTurnEnd('blue');
   const playerSpecialNotice=finishSpecialTurn('blue');
   let summonNotice;
@@ -1486,6 +1561,18 @@ async function advanceTurn(automated){
     if(treasury&&activeFactions().includes(side))aiRecruit(side);
     lampNotice=repelLampAtTurnEnd(side)||lampNotice;
     summonNotice=finishSpecialTurn(side)||summonNotice;
+  }
+  for(const zombie of neutralZombies){
+    if(!units.includes(zombie))continue;
+    const combat=neutralZombieAction(zombie);
+    if(!combat)continue;
+    contacts++;
+    if(!fast&&(combat.attacker.side==='blue'||combat.defender.side==='blue')){
+      render();
+      await showEngagement(combat);
+      if(generation!==current)return;
+    }
+    if(phase==='done'){render();return;}
   }
   round++;
   if(round===floodStart-floodInterval&&floodWarningLimit())fieldSound('flood-warning');
