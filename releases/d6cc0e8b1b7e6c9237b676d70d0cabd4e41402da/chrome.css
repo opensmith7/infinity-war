@@ -700,6 +700,11 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   .title-command-icon{flex-basis:27px;height:27px}
 }
 
+/* Budget room for the Japanese title's full-width glyphs and side padding. */
+@media(max-width:680px){
+  .title-console h1:lang(ja){font-size:min(52px,8vw)}
+}
+
 #selection-rank{
   align-self:center;
   flex:none;
@@ -1250,6 +1255,15 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 }
 #booster-bonus h3 { margin: .4rem 0; color: #ffe6aa; }
 #booster-bonus-note { margin: .3rem 0 .8rem; color: #d3e4df; }
+#booster-bonus-squad-setting {
+  justify-content: center;
+  gap: .55rem;
+  margin-block: .3rem .65rem;
+}
+#booster-bonus-squad {
+  min-height: 44px;
+  max-width: 50%;
+}
 #booster-bonus-cards {
   display: grid;
   grid-template-columns: repeat(5,minmax(0,1fr));
@@ -1473,8 +1487,12 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .hud-toggle[aria-expanded="true"] .glyph{transform:rotate(180deg)}
 .field-hud :is(#compact-turn,#compact-phase){display:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .field-hud #field-hud-toggle{order:3}
+#battle-elapsed{
+  flex:none;order:2;margin-inline-start:auto;white-space:nowrap;
+  color:#ddd4c3;font-size:12px;font-variant-numeric:tabular-nums;
+}
+.field-hud[data-collapsed="true"] #battle-elapsed{order:6}
 .field-hud[data-collapsed="true"] .enemy-reading,
-.field-hud[data-collapsed="true"] #income-reading,
 .field-hud[data-collapsed="true"] #faction-strength,
 .field-hud[data-collapsed="true"] #hud-objective,
 .field-hud[data-collapsed="true"] #challenge-hud,
@@ -1683,7 +1701,7 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   max-width:calc(100vw - 222px);box-sizing:border-box;
 }
 #game-shell{--field-tab-font-size:13px}
-.field-hud{width:clamp(238px,24vw,330px)}
+.field-hud{width:clamp(238px,24vw,330px);max-width:calc(100vw - 222px)}
 .field-hud .field-heading{min-width:0;flex-wrap:nowrap}
 .field-hud .field-heading .hud-reading{white-space:normal}
 #field-tabs{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #a58a6266}
@@ -1707,6 +1725,29 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   pointer-events:auto;scrollbar-width:thin;touch-action:pan-y;
 }
 .treasury-reading{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.treasury-stat{white-space:nowrap;font-variant-numeric:tabular-nums}
+.treasury-stat .treasury-separator{color:#9c917e;margin-inline-end:2px}
+.field-hud .treasury-reading .treasury-icon{display:none}
+.field-hud[data-collapsed="true"] #treasury-hud{order:5}
+.field-hud[data-collapsed="true"] .treasury-reading :is(.treasury-label,.treasury-separator,#income-reading,#own-unit-cap){display:none}
+.field-hud[data-collapsed="true"] .treasury-reading .treasury-icon{
+  display:block;width:16px;height:16px;object-fit:contain;
+}
+.field-hud[data-collapsed="true"] .treasury-stat{
+  display:inline-flex;align-items:center;gap:3px;
+}
+@media(max-width:420px){
+  .field-hud[data-collapsed="true"]{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+  .field-hud[data-collapsed="true"] #treasury-hud{order:8;grid-column:1/-1;min-width:0}
+  .field-hud[data-collapsed="true"] #compact-phase{font-size:11px}
+  .field-hud .field-heading.hud-line:first-child{width:100%;gap:4px}
+  .field-hud[data-collapsed="false"] #field-tab-content{width:100%}
+  .field-hud[data-collapsed="false"] #treasury-hud{max-width:100%;min-width:0}
+  .field-hud .field-heading > .hud-reading{flex:1 1 0;overflow:hidden}
+  .field-hud .field-heading #field-hud-toggle{flex:none}
+  .field-hud .treasury-reading{gap:2px 4px;font-size:11px}
+  .field-hud #treasury-hud strong,.field-hud #treasury-hud #income-reading{font-size:inherit}
+}
 .field-hud #treasury-hud strong{
   font-size:var(--field-tab-font-size);line-height:1.15;color:#fff1c7;
   white-space:nowrap;font-variant-numeric:tabular-nums;
@@ -1714,7 +1755,6 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 .field-hud #challenge-chip{min-height:var(--hud-button-size)}
 #field-factions .enemy-reading{margin-top:8px;white-space:normal}
 #field-operation #hud-objective{padding-top:4px}
-.field-hud[data-collapsed="true"]{width:max-content;max-width:calc(100vw - 222px)}
 .field-hud[data-collapsed="true"] #field-tabs{display:none}
 .field-hud[data-collapsed="true"] #field-tab-content,
 .field-hud[data-collapsed="true"] #field-overview{display:contents}
@@ -1740,12 +1780,9 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
 #campaign-settings .panel-actions:not(:has(button:not([hidden]))){display:none}
 
 @media(max-width:420px){
-  .field-hud-stack .field-hud{max-width:calc(100vw - 199px)}
+  .field-hud-stack .field-hud{max-width:calc(100vw - 203px)}
   .field-hud[data-collapsed="true"]{
     gap:2px;padding-inline:2px;
-  }
-  .field-hud[data-collapsed="true"] :is(#compact-phase,.credits-reading .glyph){
-    display:none;
   }
 }
 

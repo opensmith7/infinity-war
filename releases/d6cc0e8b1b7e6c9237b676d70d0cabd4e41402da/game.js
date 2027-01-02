@@ -765,7 +765,7 @@ function finishSpecialTurn(side,roll=Math.random){
       }
       const chance=roll();
       const type=chance<.01&&!factionUnitCount(side,ally=>ally.type==='michael')?'michael':'infantry';
-      const summoned={type,side,tile,hp:maxHealth({type}),moved:true,fired:true,cargo:null,deitySummon:true};
+      const summoned={type,side,tile,hp:maxHealth({type}),moved:true,fired:true,cargo:null,deitySummon:true,squad:inheritedSquad(unit)};
       units.push(summoned);
       summonOnField(summoned);
       if(side==='blue'||type!=='infantry')notices.push(sideNames[side]+' · '+types[type].name+' 소환');
@@ -899,7 +899,7 @@ function summonWukongClone(unit){
   const tile=wukongCloneTile(unit);
   if(!tile)return false;
   units.push({type:'wukongClone',side:unit.side,tile,hp:maxHealth({type:'wukongClone'}),
-    rank:startingRank({type:'wukongClone'}),moved:true,fired:true,cargo:null,squad:unit.squad??null});
+    rank:startingRank({type:'wukongClone'}),moved:true,fired:true,cargo:null,squad:inheritedSquad(unit)});
   unit.fired=true;
   message='손오공 분신 소환 · 다음 턴부터 행동할 수 있습니다.';
   return true;
@@ -1194,6 +1194,7 @@ function dispatchTileAction(tile,directInput,choice){
 }
 
 function render(focus=false){
+  if(phase==='done')stopBattleClock();
   renderLandscape();
   clearAbandonedCaptures();
   const moves=selected&&!selected.moved&&selected.type!=='ufo'?reachable(selected,true):new Map();

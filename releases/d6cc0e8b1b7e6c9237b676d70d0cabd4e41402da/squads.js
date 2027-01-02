@@ -51,6 +51,9 @@ function discardRetiredSquads(snapshot){
 function validSquad(number,side){
   return number==null||(side==='blue'&&Number.isInteger(number)&&number>=1&&number<=squadCount);
 }
+function inheritedSquad(parent){
+  return validSquad(parent.squad,parent.side)?parent.squad??null:null;
+}
 function validSquadOrders(orders,sides){
   return orders===undefined||!!orders&&typeof orders==='object'&&!Array.isArray(orders)
     &&Object.entries(orders).every(([number,order])=>String(+number)===number&&validSquad(+number,'blue')
