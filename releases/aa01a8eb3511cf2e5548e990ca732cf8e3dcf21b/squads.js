@@ -38,7 +38,7 @@ function discardRetiredSquads(snapshot){
   for(const unit of Array.isArray(snapshot.units)?snapshot.units:[]){
     if(unit?.side!=='blue')continue;
     if(retired(unit.squad))unit.squad=null;
-    if(retired(unit.cargo?.squad))unit.cargo.squad=null;
+    for(const passenger of passengers(unit))if(retired(passenger.squad))passenger.squad=null;
   }
   for(const site of Array.isArray(snapshot.sites)?snapshot.sites:[]){
     if(site?.owner==='blue'&&retired(site.autoRecruit?.squad))site.autoRecruit.squad=null;
@@ -50,6 +50,9 @@ function discardRetiredSquads(snapshot){
 
 function validSquad(number,side){
   return number==null||(side==='blue'&&Number.isInteger(number)&&number>=1&&number<=squadCount);
+}
+function inheritedSquad(parent){
+  return validSquad(parent.squad,parent.side)?parent.squad??null:null;
 }
 function validSquadOrders(orders,sides){
   return orders===undefined||!!orders&&typeof orders==='object'&&!Array.isArray(orders)
