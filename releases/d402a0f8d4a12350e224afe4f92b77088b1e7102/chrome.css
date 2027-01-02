@@ -289,6 +289,15 @@ html[data-booting] #title-screen:not([open]) .title-console{visibility:hidden}
 
 #title-music-hint{position:absolute;z-index:2;inset:auto 12px max(10px,env(safe-area-inset-bottom));text-align:center;color:#f9e7ad;font-size:12px;text-shadow:0 1px 4px #000;pointer-events:none}
 .title-console{display:grid;justify-items:center;gap:5px;text-align:center;padding:12px max(14px,env(safe-area-inset-right))}
+.title-start-counts{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  width:min(100%,22rem);margin:9px 0 0;padding:7px 4px;
+  color:#d1dbcd;background:#07151be8;border-block:1px solid #ae986966;
+  font-size:.75rem;font-variant-numeric:tabular-nums;
+}
+.title-start-counts[hidden]{display:none}
+.title-start-counts div+div{border-inline-start:1px solid #ae98694d}
+.title-start-counts dd{margin:2px 0 0;color:#f9e7ad;font-size:.9rem;font-weight:700;overflow-wrap:anywhere}
 .title-emblem{width:86px;height:86px;background:conic-gradient(from -20deg,#b6a76e,#566d55,#183a37,#b6a76e);clip-path:polygon(27% 0,73% 0,100% 27%,100% 73%,73% 100%,27% 100%,0 73%,0 27%);margin-bottom:6px}
 .title-emblem .glyph{width:64px;height:64px;filter:drop-shadow(2px 3px #112629)}
 .title-console h1{font-size:clamp(53px,11vw,108px);font-weight:900;letter-spacing:-.1em;line-height:1.03;padding:0 .12em .08em 0;color:#f3d990;text-shadow:2px 2px #b38d52,5px 6px #263b34,7px 9px #102128}

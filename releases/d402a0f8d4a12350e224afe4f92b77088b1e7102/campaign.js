@@ -99,6 +99,7 @@ function createCampaignRecord(){
   const orbitals=savedOrbitals();
   const snapshot={
     ...(campaignAlienFaction?{alienFaction:true}:{}),
+    ...(floodStoppedAt===null?{}:{floodStoppedAt}),
     ...(orbitals.length?{orbitals}:{}),
     ...(signaturePurchases.size?{signaturePurchases:[...signaturePurchases]}:{}),
     ...(boosterDraws?{boosterDraws:structuredClone(boosterDraws),boosterBonuses:structuredClone(boosterBonuses)}:{}),
@@ -150,7 +151,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
   mission.value='random';
   titleScreen.close();
   savedCampaignsPanel.close();
-  reset(null,{boosters});
+  reset(null,{boosters,seedZombie:!snapshot});
   if(!snapshot){
     if(boosters)showBoosters();
     return;
@@ -168,6 +169,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
   restoreSquadOrders(snapshot.squadOrders);
   for(const side of factions)treasury[side]=Math.min(goldLimit,snapshot.funds[side]);
   for(let i=0;i<tiles.length;i++)tiles[i].key=snapshot.terrain[i];
+  floodStoppedAt=snapshot.floodStoppedAt??null;
   restoreFlood();
   for(const tile of propertyStates.keys())if(tile.flooded)propertyStates.delete(tile);
   invalidateTerrain();
@@ -197,6 +199,7 @@ function startRandom(seed,snapshot=null,slots=defaultCampaignSetup,{boosters=!!s
       }
     }
   }
+  if(placeNeutralZombieIfAbsent())message+=' · 중립 좀비가 전장에 출현';
   resetMusicThreat();
   render();
   showTile(selected?.tile??cursor);
@@ -206,7 +209,10 @@ function showTitleScreen(){
   const choices=campaignOptions();
   loadCampaignButton.disabled=!choices.length;
   document.querySelector('#load-hint').textContent=choices.length?'':'저장 없음';
-  if(!titleScreen.open)titleScreen.showModal();
+  if(!titleScreen.open){
+    titleScreen.showModal();
+    void refreshGameStartCounts();
+  }
   syncMusic();
 }
 
@@ -308,6 +314,7 @@ document.querySelector('#new-campaign').addEventListener('click',()=>{
 document.querySelector('#close-campaign-lobby').addEventListener('click',()=>campaignLobby.close());
 lobbyForm.addEventListener('submit',event=>{
   event.preventDefault();
+  if(!campaignLobby.open)return;
   const slots=lobbyFactions.filter(select=>!select.disabled).map(select=>select.value);
   if(!validCampaignSetup(slots))return;
   const {current,previous}=loadJournal();
@@ -316,6 +323,7 @@ lobbyForm.addEventListener('submit',event=>{
   crypto.getRandomValues(value);
   while(taken.has(value[0]))value[0]=(value[0]+1)>>>0;
   startRandom(value[0],null,slots,{boosters:true});
+  recordGameStart();
 });
 loadCampaignButton.addEventListener('click',()=>showSavedGames(true));
 document.querySelector('#campaign-load').addEventListener('click',()=>showSavedGames(false));
