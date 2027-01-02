@@ -225,7 +225,7 @@ function renderContext(){
   quickAction.dataset.action=canCapture?'capture':'repair';
   const site=propertyStates.get(cursor);
   const loss=canCapture?captureLoss(site,selected):0;
-  const lossText=loss?(types[selected.type].signature?'체력 ':'')+'−'+loss+(types[selected.type].signature?'':'기'):'';
+  const lossText=loss?(types[selected.type].hp?'체력 −'+loss:'−'+loss+'기'):'';
   const replacement=canCapture?captureReplacement(site,selected):null;
   const label=canCapture?(lossText?'점령 '+lossText:replacement?'점령 → '+types[replacement].name:'점령 지시')
     :canRepair?'회복 '+repair.amount+' G':'';

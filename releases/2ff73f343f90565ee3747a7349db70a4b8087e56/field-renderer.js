@@ -251,7 +251,8 @@ function drawOrdersAndStatus(ctx,entry,view,[pieceX,pieceY],pose){
     const unitMark=gameLanguage==='ko'?type.mark??type.name[0]:gameText(type.name).slice(0,gameLanguage==='en'?2:1);
     const mark=unitParalyzed(unit)?'⏸':isLamp(unit)?'◈':hasFlightGear(unit)?'▲':done?'✓':unitMark;
     const badgeX=pieceX+28, badgeY=pieceY+(property?44:55);
-    const width=tileBadge(ctx,mark+' '+unit.hp,badgeX,badgeY,unit.gear?labelSize*.83:labelSize,
+    const strength=unit.type==='ceo'?unit.hp+'/'+maxHealth(unit):unit.hp;
+    const width=tileBadge(ctx,mark+' '+strength,badgeX,badgeY,unit.gear?labelSize*.83:labelSize,
       (unitAllegianceColors[unit.side]??'#eee3b0')+'80','#14232a',rankInsignia(unitRank(unit)),unit.gear);
     if(entry.actionable){
       const x=badgeX+width/2+(unit.gear?-2:5), y=badgeY-(unit.gear?9:0);

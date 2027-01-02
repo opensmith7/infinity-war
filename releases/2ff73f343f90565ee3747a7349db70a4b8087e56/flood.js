@@ -99,7 +99,7 @@ function advanceFlood(){
   }
   invalidateTerrain();
   const lost=units.filter(unit=>unit.tile.flooded);
-  const losses=lost.reduce((sum,unit)=>sum+(isNeutralLamp(unit)?0:1+Number(!!unit.cargo)),0);
+  const losses=lost.reduce((sum,unit)=>sum+(isNeutralLamp(unit)?0:1+passengers(unit).length),0);
   units=units.filter(unit=>!unit.tile.flooded);
   if(selected&&!units.includes(selected))selected=null;
   for(const unit of lost)dropLostEquipment(unit);

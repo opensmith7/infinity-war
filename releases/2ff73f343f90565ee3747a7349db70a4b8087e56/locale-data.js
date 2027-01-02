@@ -2,6 +2,10 @@
 
 // Korean source | English | Simplified Chinese | Japanese | Traditional Chinese
 const gameTranslations = `
+게임 시작 횟수|Game starts|游戏开始次数|ゲーム開始回数|遊戲開始次數
+오늘|Today|今天|今日|今天
+이번 주|This week|本周|今週|本週
+전체|All time|累计|累計|累計
 언어|Language|语言|言語|語言
 전체 음소거|Mute all audio|静音全部声音|すべてミュート|靜音全部聲音
 전체 음소거 해제|Unmute all audio|取消全部静音|ミュート解除|取消全部靜音
@@ -240,8 +244,8 @@ Load|Load|载入|ロード|載入
 중립 좀비가 전장에 출현|A neutral zombie appeared on the map|一只中立僵尸出现在战场上|中立ゾンビが戦場に出現|一隻中立殭屍出現在戰場上
 좀비 감염|Zombie infection|僵尸感染|ゾンビ感染|殭屍感染
 중립 좀비로 변이|Turned into a neutral zombie|变为中立僵尸|中立ゾンビに変異|變為中立殭屍
-감염 · 날개 장착 시 공중 공격|Infects targets · attacks air with Wings|感染目标 · 装备翅膀后可对空攻击|感染・翼を装備すると対空攻撃可能|感染目標 · 裝備翅膀後可對空攻擊
-감염 대상에게 피해를 주면 중립 좀비로 바꿉니다. 천공의 날개를 장착하면 공중 유닛도 공격할 수 있습니다. 좀비끼리는 공격할 수 없습니다. 진영 소속 좀비가 인접 중립 좀비를 흡수하면 현재·최대 체력이 합쳐집니다. 기본 공격력은 현재 체력의 30%(내림, 최소 1)이며 회복·승급·거점 점령은 불가능합니다. 중립 좀비만 턴 종료 시 체력이 2 이상이면 인접한 빈 육지에 자기 현재 체력의 절반(내림)으로 중립 좀비를 1기 생성합니다. 생성에 성공하면 부모의 현재 체력도 절반(내림)이 됩니다.|Damaging a susceptible unit turns it into a neutral zombie. Equipping Wings also lets zombies attack air units. Zombies cannot attack each other. Faction zombies add current and maximum HP when they absorb an adjacent neutral zombie. Base power is 30% of current HP (rounded down, minimum 1). Zombies cannot heal, gain ranks, or capture sites. At the end of its turn, a neutral zombie with at least 2 HP spawns one neutral zombie on an adjacent empty land tile with half the parent’s current HP (rounded down). On a successful spawn, the parent’s current HP is also halved, rounded down.|对可感染目标造成伤害时将其变为中立僵尸。装备天穹之翼后，僵尸也能攻击空中单位。僵尸无法互相攻击。阵营僵尸吸收相邻中立僵尸时会合并当前和最大生命值。 基础攻击力为当前生命值的30%（向下取整，最低1），无法恢复生命值、晋升或占领据点。 回合结束时，生命值至少为2的中立僵尸在相邻空地生成一只中立僵尸，其生命值为母体当前生命值的一半（向下取整）。 成功生成后，母体的当前生命值也减半（向下取整）。|感染対象にダメージを与えると中立ゾンビに変えます。天空の翼を装備すると空中ユニットも攻撃できます。ゾンビ同士は攻撃できません。陣営所属のゾンビが隣接する中立ゾンビを吸収すると現在・最大HPが合算されます。 基本攻撃力は現在HPの30%（切り捨て、最低1）です。回復・昇進・拠点占領はできません。 中立ゾンビのみ、ターン終了時にHPが2以上なら、隣接する空き陸地に、親の現在HPの半分（切り捨て）の中立ゾンビを1体生成します。 生成に成功すると、親の現在HPも半分（切り捨て）になります。|對可感染目標造成傷害時將其變為中立殭屍。裝備天穹之翼後，殭屍也能攻擊空中單位。殭屍無法互相攻擊。陣營殭屍吸收相鄰中立殭屍時會合併目前和最大生命值。 基礎攻擊力為目前生命值的30%（無條件捨去，最低1），無法恢復生命值、晉升或占領據點。 回合結束時，生命值至少為2的中立殭屍在相鄰空地生成一隻中立殭屍，其生命值為母體目前生命值的一半（無條件捨去）。 成功生成後，母體的目前生命值也減半（無條件捨去）。
+감염 능력|Infection|感染能力|感染能力|感染能力
+감염 대상에게 피해를 주면 중립 좀비로 바꿉니다. 좀비끼리는 공격할 수 없습니다. 진영 소속 좀비가 인접 중립 좀비를 흡수하면 현재·최대 체력이 합쳐집니다. 기본 공격력은 현재 체력의 30%(내림, 최소 1)이며 회복·승급·거점 점령은 불가능합니다. 중립 좀비만 턴 종료 시 체력이 2 이상이면 인접한 빈 육지에 자기 현재 체력의 절반(내림)으로 중립 좀비를 1기 생성합니다. 생성에 성공하면 부모의 현재 체력도 절반(내림)이 됩니다.|Damaging a susceptible unit turns it into a neutral zombie. Zombies cannot attack each other. Faction zombies add current and maximum HP when they absorb an adjacent neutral zombie. Base power is 30% of current HP (rounded down, minimum 1). Zombies cannot heal, gain ranks, or capture sites. At the end of its turn, a neutral zombie with at least 2 HP spawns one neutral zombie on an adjacent empty land tile with half the parent’s current HP (rounded down). On a successful spawn, the parent’s current HP is also halved, rounded down.|对可感染目标造成伤害时将其变为中立僵尸。僵尸无法互相攻击。阵营僵尸吸收相邻中立僵尸时会合并当前和最大生命值。 基础攻击力为当前生命值的30%（向下取整，最低1），无法恢复生命值、晋升或占领据点。 回合结束时，生命值至少为2的中立僵尸在相邻空地生成一只中立僵尸，其生命值为母体当前生命值的一半（向下取整）。 成功生成后，母体的当前生命值也减半（向下取整）。|感染対象にダメージを与えると中立ゾンビに変えます。ゾンビ同士は攻撃できません。陣営所属のゾンビが隣接する中立ゾンビを吸収すると現在・最大HPが合算されます。 基本攻撃力は現在HPの30%（切り捨て、最低1）です。回復・昇進・拠点占領はできません。 中立ゾンビのみ、ターン終了時にHPが2以上なら、隣接する空き陸地に、親の現在HPの半分（切り捨て）の中立ゾンビを1体生成します。 生成に成功すると、親の現在HPも半分（切り捨て）になります。|對可感染目標造成傷害時將其變為中立殭屍。殭屍無法互相攻擊。陣營殭屍吸收相鄰中立殭屍時會合併目前和最大生命值。 基礎攻擊力為目前生命值的30%（無條件捨去，最低1），無法恢復生命值、晉升或占領據點。 回合結束時，生命值至少為2的中立殭屍在相鄰空地生成一隻中立殭屍，其生命值為母體目前生命值的一半（無條件捨去）。 成功生成後，母體的目前生命值也減半（無條件捨去）。
 선생님|Teacher|老师|先生|老師
 뱀파이어|Vampire|吸血鬼|ヴァンパイア|吸血鬼
 램프의 지니|Genie of the Lamp|神灯精灵|ランプのジーニー|神燈精靈
@@ -279,6 +283,10 @@ Load|Load|载入|ロード|載入
 위상 프리즘|Phase prism|相位棱镜|位相プリズム|相位稜鏡
 철벽 오브|Bastion orb|铁壁宝珠|鉄壁のオーブ|鐵壁寶珠
 천공의 날개|Skyborne wings|天空之翼|天空の翼|天空之翼
+폭풍궁|Stormbow|风暴弓|嵐弓|風暴弓
+칼날 날개|Bladed Wings|利刃之翼|刃の翼|利刃之翼
+대공 무장이 없으면 대공 위력 4|Anti-air power 4 against otherwise untargetable aircraft|无法攻击的空中目标改用对空威力 4|攻撃できない空中目標への対空威力 4|無法攻擊的空中目標改用對空威力 4
+대공 무장이 없으면 대공 위력 6|Anti-air power 6 against otherwise untargetable aircraft|无法攻击的空中目标改用对空威力 6|攻撃できない空中目標への対空威力 6|無法攻擊的空中目標改用對空威力 6
 별을 가르는 검|Starcleaver|裂星之剑|星を裂く剣|裂星之劍
 내 턴|Your turn|你的回合|自分のターン|你的回合
 종료|Ended|结束|終了|結束
@@ -570,7 +578,7 @@ const battleReportTranslations=`
 보병 한 부대를 태워 바다 건너 지상에 내립니다.|Carries one infantry unit across water and unloads it on land.|载运一个步兵单位跨越水域并在地面卸载。|歩兵1部隊を水域の向こうへ運び、地上に降ろします。|載運一個步兵單位跨越水域並在地面解除安裝。
 공중과 해상 표적에 강하며 세 칸 안의 잠수함을 탐지합니다.|Effective against air and sea targets. Detects submarines within three hexes.|擅长攻击空中和海上目标，侦测三格内的潜艇。|空中と海上の敵に強く、3マス以内の潜水艦を探知します。|擅長攻擊空中和海上目標，偵測三格內的潛艇。
 탐지 범위 밖에서는 잠항합니다. 함선만 공격합니다.|Stays submerged outside detection range. Attacks ships only.|在侦测范围外潜航，仅攻击舰船。|探知範囲の外では潜航し、艦船のみ攻撃します。|在偵測範圍外潛航，僅攻擊艦船。
-전투기·공격기·헬기 중 한 부대를 태우고 인접한 빈 칸에 출격시킵니다.|Carries one fighter, attack aircraft or helicopter and launches it into a free adjacent hex.|搭载一架战斗机、攻击机或直升机，并在相邻空格放飞。|戦闘機・攻撃機・ヘリのいずれか1部隊を搭載し、隣接する空きマスに発進させます。|搭載一架戰鬥機、攻擊機或直升機，並在相鄰空格放飛。
+일반 지상·공중 유닛을 최대 4부대 수송합니다. 턴 종료 시 탑승 부대의 최대 체력·병력 20%를 회복시키고, 턴마다 한 부대를 인접한 빈 칸에 내릴 수 있습니다.|Carries up to four regular ground or air units. Passengers recover 20% of their maximum health at turn end. One can deploy to a free adjacent hex each turn.|最多搭载四支普通地面或空中部队。回合结束时乘员恢复最大生命值的20%。每回合可向相邻空格部署一支部队。|一般の地上・航空ユニットを最大4部隊搭載。ターン終了時に最大HPの20%を回復し、毎ターン1部隊を隣接する空きマスに展開できます。|最多搭載四支普通地面或空中部隊。回合結束時乘員恢復最大生命值的20%。每回合可向相鄰空格部署一支部隊。
 선공|First strike|先攻|先攻|先攻
 선제 반격|Preemptive counter|先制反击|先制反撃|先制反擊
 결과|Result|结果|結果|結果
@@ -628,6 +636,7 @@ const battleReportTranslations=`
 해상 수송|Naval transport|海上运输|海上輸送|海上運輸
 수상 교전·대잠|Surface combat and ASW|水面交战与反潜|水上戦・対潜|水面交戰與反潛
 잠항|Submerge|潜航|潜航|潛航
+지상·공중 4부대 수송 · 탑승 부대 회복|Carries 4 ground or air units · Heals passengers|运输4支地面或空中部队 · 恢复乘员|地上・航空4部隊輸送 · 搭載部隊回復|運輸4支地面或空中部隊 · 恢復乘員
 항공 수송|Aircraft transport|飞机运输|航空機輸送|飛機運輸
 피격당 피해 1|1 damage per hit|每次受击只受 1 点伤害|被ダメージは1回につき1|每次受擊只受 1 點傷害
 적 격파 시 완전 회복|Full heal after a kill|击败敌人后完全恢复|撃破時に全回復|擊敗敵人後完全恢復
@@ -804,6 +813,7 @@ const battleReportPatterns=[
   [/^(.+) 차례$/,'{1} turn','{1}回合','{1}のターン','{1}回合'],
   [/^(\d+ G)\. 다음 턴부터 행동합니다\.$/,'{1}. Ready next turn.','{1}。下回合可行动。','{1}。次ターンから行動可能。','{1}。下回合可行動。'],
   [/^(.+?) (.+) 병력 (\d+) 회복$/,'{1}: {2} recovered {3} strength','{1}：{2}恢复 {3} 点兵力','{1}：{2}の兵力が{3}回復','{1}：{2}恢復 {3} 點兵力'],
+  [/^(.+) 체력 (\d+) 회복$/,'{1} recovered {2} HP','{1}恢复 {2} 点生命值','{1}の体力が{2}回復','{1}恢復 {2} 點生命值'],
   [/^(.+) 체력 (\d+) 회복\.$/,'{1} recovered {2} HP.','{1}恢复 {2} 点生命值。','{1}の体力が{2}回復しました。','{1}恢復 {2} 點生命值。'],
   [/^(.+) (착함 완료|탑승 완료|하차 완료)\.$/,'{1}: {2}.','{1}：{2}。','{1}：{2}。','{1}：{2}。'],
   [/^공격 또는 (.+)를 선택하세요\.$/,'Choose Attack or {1}.','请选择攻击或{1}。','攻撃または{1}を選んでください。','請選擇攻擊或{1}。'],
