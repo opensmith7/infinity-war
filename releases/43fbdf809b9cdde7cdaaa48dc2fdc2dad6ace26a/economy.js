@@ -35,7 +35,7 @@ const signatureRecruits=[
   ['zherkan',firstSignatureCost,'궤도 개척 · 적 마비 · 같은 칸·인접 아군 생산비 50% 할인'],
   ['santa',firstSignatureCost,'공중 지원 · 인접 아군 공격 +20% · 턴 종료 회복 · 인접 적이 없으면 빈 장비 슬롯에 선물']
 ];
-const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','sentinel','wukongClone']);
+const capturers = new Set(['infantry','ceo','antitank','engineer','mortar','artillery','sentinel','wukongClone']);
 const properties = {
   B:{name:'벡터 본부',owner:'blue',income:3,workshop:true, headquarters:true},
   R:{name:'베일 본부',owner:'red',income:3,workshop:true, headquarters:true},
@@ -154,7 +154,7 @@ function secureProperty(property,side){
   const defeated=property.owner;
   const unit=property.capturer;
   const loss=captureLoss(property,unit);
-  const lossNotice=loss?' · '+types[unit.type].name+' '+(types[unit.type].signature?'체력 '+loss+' 피해':loss+'기 손실'):'';
+  const lossNotice=loss?' · '+types[unit.type].name+' '+(types[unit.type].hp?'체력 '+loss+' 피해':loss+'기 손실'):'';
   let replacementNotice='';
   if(unit){
     unit.hp-=loss;
@@ -404,7 +404,8 @@ function repairAtProperty(unit){
   unit.moved=true;
   unit.fired=true;
   if(unit.side==='blue')fieldSound('repair');
-  message=sideNames[unit.side]+' '+types[unit.type].name+' 병력 '+amount+' 회복 · '+amount+' G';
+  const recovery=(unit.type==='ceo'?'체력 ':'병력 ')+amount+' 회복';
+  message=sideNames[unit.side]+' '+types[unit.type].name+' '+recovery+' · '+amount+' G';
   return true;
 }
 
