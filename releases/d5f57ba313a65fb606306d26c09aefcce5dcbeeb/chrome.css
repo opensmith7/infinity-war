@@ -700,6 +700,11 @@ body:has(#title-screen[open]) #game-shell>:not(.battle){visibility:hidden}
   .title-command-icon{flex-basis:27px;height:27px}
 }
 
+/* Budget room for the Japanese title's full-width glyphs and side padding. */
+@media(max-width:680px){
+  .title-console h1:lang(ja){font-size:min(52px,8vw)}
+}
+
 #selection-rank{
   align-self:center;
   flex:none;

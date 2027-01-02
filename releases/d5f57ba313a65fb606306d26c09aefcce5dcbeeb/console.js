@@ -92,31 +92,44 @@ new MutationObserver(followNewInspectionDetails).observe(inspectionContent.close
 });
 
 
-const fullscreenButton=document.querySelector('#fullscreen-toggle');
-const fullscreenStatus=document.querySelector('#fullscreen-status');
+const fullscreenControls=Array.from(document.querySelectorAll('#fullscreen-toggle, #title-fullscreen-toggle'),button=>({
+  button,status:document.getElementById(button.getAttribute('aria-describedby'))
+}));
 
-function syncFullscreenButton(){
+function syncFullscreenButtons(){
   const active=Boolean(document.fullscreenElement);
   const supported=document.fullscreenEnabled
     &&typeof document.documentElement.requestFullscreen==='function'
     &&typeof document.exitFullscreen==='function';
   const label=active?'화면 복귀':'전체 화면';
-  fullscreenButton.setAttribute('aria-label',label);
-  paintGlyph(fullscreenButton.querySelector('canvas'),active?'restore':'maximize');
-  fullscreenButton.disabled=!supported&&!active;
-  fullscreenStatus.textContent=fullscreenButton.disabled?'이 브라우저에서는 전체 화면을 사용할 수 없습니다.':'';
-  fullscreenButton.title=fullscreenStatus.textContent||label;
+  for(const {button,status} of fullscreenControls){
+    button.setAttribute('aria-label',label);
+    paintGlyph(button.querySelector('canvas'),active?'restore':'maximize');
+    button.disabled=!supported&&!active;
+    status.textContent=button.disabled?'이 브라우저에서는 전체 화면을 사용할 수 없습니다.':'';
+    button.title=status.textContent||label;
+  }
 }
 
-syncFullscreenButton();
-document.addEventListener('fullscreenchange',syncFullscreenButton);
-fullscreenButton.addEventListener('click',async()=>{
+syncFullscreenButtons();
+document.addEventListener('fullscreenchange',syncFullscreenButtons);
+for(const {button,status} of fullscreenControls)button.addEventListener('click',async()=>{
   try{
-    if(document.fullscreenElement)await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
+    if(document.fullscreenElement){
+      await document.exitFullscreen();
+    }else{
+      const title=button.closest('#title-screen');
+      await document.documentElement.requestFullscreen();
+      // Put the title dialog above the newly fullscreen document in the top layer.
+      if(title?.open&&document.fullscreenElement){
+        title.close();
+        title.showModal();
+        button.focus({preventScroll:true});
+      }
+    }
   }catch{
-    syncFullscreenButton();
-    fullscreenStatus.textContent='화면 모드를 전환할 수 없습니다.';
+    syncFullscreenButtons();
+    status.textContent='화면 모드를 전환할 수 없습니다.';
   }
 });
 
