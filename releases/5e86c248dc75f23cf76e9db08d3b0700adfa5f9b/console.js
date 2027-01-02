@@ -267,7 +267,7 @@ function renderConsole(ready,inspected){
       :(inspected.readyTurn??0)>round?'재장전 중'
       :inspected.side==='blue'?[!inspected.moved&&'이동',!inspected.fired&&'공격·지원'].filter(Boolean).join(' · '):'';
     const additional=inspected.side==='blue'
-      ?[inspected.cargo&&'탑승 '+unitDisplayName(inspected.cargo),
+      ?[(inspected.type==='carrier'?carrierManifest(inspected):inspected.cargo&&'탑승 '+unitDisplayName(inspected.cargo)),
         inspected.type==='zherkan'&&wait>0&&'위성 '+wait+'턴',
         inspected.type==='deity'&&'소환 '+deitySummonCount(inspected.side)+'/'+deitySummonLimit+'기'].filter(Boolean):[];
     const actionText=state||(inspected.side==='blue'?'행동 완료':unitFactionName(inspected));
