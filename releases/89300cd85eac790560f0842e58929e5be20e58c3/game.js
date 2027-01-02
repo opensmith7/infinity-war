@@ -15,9 +15,9 @@ const terrain = {
 const infantryStats={biological:true,move:3,min:1,max:1,attacks:{land:4}};
 const types = {
   infantry:{name:'보병',...infantryStats},
-  ceo:{name:'CEO',...infantryStats},
+  ceo:{name:'CEO',...infantryStats,hp:10},
   tank:{name:'전차', vehicle:true, move:4, min:1, max:1, attacks:{land:6,surface:4}},
-  artillery:{name:'포병', vehicle:true, move:2, min:2, max:3, attacks:{land:5,surface:4}},
+  artillery:{name:'포병', biological:true, vehicle:true, move:2, min:2, max:3, attacks:{land:5,surface:4}},
   fighter:{name:'전투기', mark:'기', domain:'air', move:6, min:1, max:1, attacks:{fixed:7,rotor:6}},
   helicopter:{name:'중공격 헬기', mark:'헬', domain:'air', targetClass:'rotor', move:4, min:1, max:2, attacks:{land:5,fixed:1,rotor:3,surface:4}, vehicleBonus:2},
   patrol:{name:'경비정', mark:'정', sonar:2, domain:'sea', move:4, min:1, max:2, attacks:{rotor:4,surface:5,submerged:5}},
@@ -53,11 +53,11 @@ const types = {
   wukong:{name:'손오공',mark:'오',domain:'air',hp:16,move:5,min:1,max:2,attacks:{land:7,fixed:5,rotor:5,surface:4}},
   wukongClone:{name:'손오공 분신',mark:'분',...infantryStats},
   ufo:{name:'UFO',mark:'U',domain:'air',transport:'universal',hp:20,move:0,min:1,max:1,attacks:{land:2,fixed:2,rotor:2,surface:2}},
-  michael:{name:'대천사 미카엘',mark:'미',domain:'air',hp:18,move:5,min:1,max:1,attacks:{land:1,fixed:1,rotor:1}},
+  michael:{name:'대천사 미카엘',biological:true,mark:'미',domain:'air',hp:18,move:5,min:1,max:1,attacks:{land:1,fixed:1,rotor:1}},
   zombie:{name:'좀비',mark:'좀',hp:10,move:2,min:1,max:1,attacks:{land:1}},
   teacher:{name:'선생님',mark:'선',hp:10,move:3,attacks:{},firstCounterPower:3},
-  vampire:{name:'뱀파이어',mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
-  genie:{name:'램프의 지니',mark:'지',hp:15,domain:'air',move:9,min:1,max:2,sonar:2,attacks:{land:11,fixed:11,rotor:11,surface:11,submerged:11}},
+  vampire:{name:'뱀파이어',biological:true,mark:'혈',domain:'air',hp:15,move:4,min:1,max:1,attacks:{land:1,fixed:1,rotor:1,surface:1,submerged:1}},
+  genie:{name:'램프의 지니',biological:true,mark:'지',hp:15,domain:'air',move:9,min:1,max:2,sonar:2,attacks:{land:11,fixed:11,rotor:11,surface:11,submerged:11}},
   carrier:{name:'항공모함', mark:'모', domain:'sea', transport:'air', move:3, attacks:{}}
 };
 const matchupBonuses={
@@ -79,7 +79,7 @@ const unitRoles = {
   wukongClone:'보병과 같은 능력으로 이동·공격·점령할 수 있습니다. 소환 다음 턴부터 행동합니다.',
   ufo:'턴마다 비어 있고 침수되지 않은 지도 칸 어디든 순간이동합니다. 인접 아군 유닛 1기를 태우고, 탑승 유닛이 설 수 있는 인접 빈칸에 내립니다. 하차한 유닛은 다음 턴부터 행동합니다.',
   michael:'심판의 검으로 인접한 지상·공중 적을 공격합니다. 기본 위력은 대상의 계급에 따라 이병 1에서 5성 장군 18까지 계급당 1씩 증가합니다.',
-  zombie:'생체 일반 유닛에 피해를 주면 중립 좀비로 바꿉니다. 좀비끼리는 공격할 수 없으며, 인접 중립 좀비를 흡수하면 현재·최대 체력이 합쳐집니다. 기본 공격력은 현재 체력의 30%(내림, 최소 1)이며 회복·승급·거점 점령은 불가능합니다.',
+  zombie:'감염 대상에게 피해를 주면 중립 좀비로 바꿉니다. 천공의 날개를 장착하면 공중 유닛도 공격할 수 있습니다. 좀비끼리는 공격할 수 없습니다. 진영 소속 좀비가 인접 중립 좀비를 흡수하면 현재·최대 체력이 합쳐집니다. 기본 공격력은 현재 체력의 30%(내림, 최소 1)이며 회복·승급·거점 점령은 불가능합니다. 중립 좀비만 턴 종료 시 체력이 2 이상이면 인접한 빈 육지에 자기 현재 체력의 절반(내림)으로 중립 좀비를 1기 생성합니다. 생성에 성공하면 부모의 현재 체력도 절반(내림)이 됩니다.',
   teacher:'인접 아군을 한 계급 승급시킵니다. 선생님의 공격·지원 기회를 사용합니다. 최고 계급과 램프 상태는 승급할 수 없습니다. 방어 시 선제 반격(기본 위력 3)하고, 공격을 버티면 실제로 받은 피해를 반사합니다.',
   vampire:'인접한 적의 현재 체력·병력 20%를 흡혈하고 자신의 최대 체력 20%를 회복합니다. 흡혈량이 대상의 최대 체력·병력의 10% 이상이면 공격력과 최대 체력이 영구적으로 1씩 증가합니다. 흡혈은 공격 기회를 소비하며 적의 남은 체력·병력이 5 미만이면 일반 공격을 합니다.',
   emissary:'인접한 적의 현재 체력·병력과 계급이 모두 사절보다 낮으면 회유할 수 있습니다. 특수 유닛과 좀비는 회유할 수 없습니다. 회유는 공격 기회를 사용하며, 합류한 유닛은 이번 턴에 행동할 수 없습니다.',
@@ -318,7 +318,7 @@ function canStartAbsorption(unit){
 function canAbsorbDonor(unit,target){
   if(!target||target===unit||target.type!==unit.type||target.cargo
     ||!Number.isSafeInteger(maxHealth(unit)+maxHealth(target)))return false;
-  if(isZombie(unit))return isNeutralZombie(target)||target.side===unit.side;
+  if(isZombie(unit))return !isNeutralZombie(unit)&&(isNeutralZombie(target)||target.side===unit.side);
   return target.side===unit.side&&unitRank(unit)>unitRank(target);
 }
 
@@ -403,8 +403,10 @@ function targetClass(unit){
   return types[unit.type].targetClass??({air:'fixed',sea:'surface',land:'land'})[domain(unit)];
 }
 const zombiePower=unit=>Math.max(1,Math.floor(unit.hp*.3));
+const wingedZombieAttacks={...types.zombie.attacks,fixed:1,rotor:1};
+const unitAttacks=unit=>isZombie(unit)&&hasFlightGear(unit)?wingedZombieAttacks:types[unit.type].attacks;
 function targetPower(unit,target){
-  const base=isNeutralLamp(target)||(isZombie(unit)&&isZombie(target))?0:types[unit.type].attacks[targetClass(target)]??0;
+  const base=isNeutralLamp(target)||(isZombie(unit)&&isZombie(target))?0:unitAttacks(unit)[targetClass(target)]??0;
   if(!base)return 0;
   if(isZombie(unit))return zombiePower(unit);
   return base+(unit.type==='michael'?unitRank(target):unit.drainGrowth??0);
@@ -466,7 +468,8 @@ function damage(unit,target,from=unit.tile,power=targetPower(unit,target)){
 }
 function describeAttack(unit){
   if(isLamp(unit))return '램프 휴면 · 점령 '+lampClaimLabel(unit);
-  const {attacks,min,max,vehicleBonus}=types[unit.type];
+  const {min,max,vehicleBonus}=types[unit.type];
+  const attacks=unitAttacks(unit);
   const targets=[
     attacks.land?'지상':'',
     attacks.fixed&&attacks.rotor?'공중':attacks.fixed?'공중(헬기 제외)':attacks.rotor?'공중(헬기만)':'',
@@ -515,12 +518,13 @@ function checkCapture(unit){
   if(!treasury&&isBasicInfantry(unit)&&unit.tile.key===(unit.side==='blue'?'R':'B'))finish(unit.side,'적 본부를 점령했습니다.');
 }
 function zombieInfects(source,target,loss){
-  return isZombie(source)&&types[target.type].biological===true&&loss>0;
+  return isZombie(source)&&loss>0&&!isNeutralLamp(target)
+    &&(types[target.type].biological===true||isArmoredCeo(target));
 }
 
 function infectWithZombie(target){
   const fits=tile=>Number.isFinite(movementCost({type:'zombie'},tile));
-  // An airborne infantry unit may be infected by a zombie wearing Wings.
+  // An infected air unit can turn over water, so place its ground zombie on dry land.
   const tile=fits(target.tile)?target.tile:tiles.reduce((nearest,candidate)=>{
     if(!fits(candidate)||at(candidate))return nearest;
     return !nearest||distance(candidate,target.tile)<distance(nearest,target.tile)?candidate:nearest;
@@ -598,10 +602,15 @@ function attack(unit,target){
   }
   const defenderInfected=zombieInfects(unit,target,defenderLoss);
   const attackerInfected=zombieInfects(target,unit,attackerLoss);
-  if(defenderInfected)infectWithZombie(target);
-  if(attackerInfected)infectWithZombie(unit);
-  const infected=[defenderInfected&&defender,attackerInfected&&attacker].filter(Boolean)
-    .map(other=>unitDisplayName(other)+' · 중립 좀비로 변이');
+  const infected=[];
+  for(const converted of [defenderInfected&&target,attackerInfected&&unit]){
+    if(!converted)continue;
+    infected.push(unitDisplayName(converted)+' · 중립 좀비로 변이');
+    infectWithZombie(converted);
+    if(converted.type==='genie'&&territoryVictory()&&placeNeutralLamp(converted.tile)){
+      infected.push('중립 램프가 다른 곳에 출현');
+    }
+  }
   const recovery=target.hp<=0&&unit.hp>0?killRecovery(unit):0;
   const defenderRecovery=unit.hp<=0&&target.hp>0&&target.type==='dragonKnight'?killRecovery(target):0;
   unit.hp+=recovery;
@@ -653,6 +662,41 @@ function exchangeScore(unit,target,from=unit.tile){
 function factionDefeated(side){
   if(territoryVictory())return !activeFactions().includes(side);
   return !own(side).length;
+}
+
+function addNeutralZombie(tile,health=types.zombie.hp/2){
+  const zombie={type:'zombie',side:null,tile,hp:health,capacity:health,moved:true,fired:true};
+  units.push(zombie);
+  summonOnField(zombie);
+  return zombie;
+}
+
+function placeNeutralZombieIfAbsent(roll=Math.random){
+  if(!territoryVictory()||phase==='done'||units.some(isNeutralZombie))return false;
+  const occupied=new Set(units.map(unit=>unit.tile));
+  const safe=reachableCampaignLand().filter(tile=>!occupied.has(tile)&&!propertyStates.has(tile)
+    &&tile!==treasureTile&&!fieldGear.has(tile)&&!floodRisk(tile)&&Number.isFinite(movementCost({type:'zombie'},tile)));
+  if(!safe.length)return false;
+  return addNeutralZombie(safe[Math.floor(roll()*safe.length)]);
+}
+
+function finishZombieTurn(parents){
+  const survivors=new Set(units);
+  const occupied=new Set(units.map(unit=>unit.tile));
+  let spawned=0;
+  for(const parent of parents){
+    if(!isNeutralZombie(parent)||!survivors.has(parent)||parent.hp<=1||unitParalyzed(parent))continue;
+    for(const tile of parent.tile.neighbors){
+      if(occupied.has(tile)||floodRisk(tile)||!Number.isFinite(movementCost({type:'zombie'},tile)))continue;
+      const health=Math.floor(parent.hp/2);
+      addNeutralZombie(tile,health);
+      parent.hp=health;
+      occupied.add(tile);
+      spawned++;
+      break;
+    }
+  }
+  return spawned;
 }
 
 function finishSpecialTurn(side,roll=Math.random){
@@ -1262,8 +1306,6 @@ function neutralZombieAction(unit){
   const strike=()=>unit.tile.neighbors.map(at).find(enemy=>enemy&&canAttack(unit,enemy));
   const target=strike();
   if(target)return attack(unit,target);
-  const donor=unit.tile.neighbors.map(at).find(other=>canAbsorbDonor(unit,other));
-  if(donor){combineUnits(unit,donor);return;}
   const enemies=units.filter(other=>other.side!==null&&targetPower(unit,other)&&visible(other,null));
   const nearest=tile=>enemies.reduce((range,enemy)=>Math.min(range,distance(tile,enemy.tile)),Infinity);
   let destination=unit.tile, best=nearest(unit.tile);
@@ -1565,6 +1607,8 @@ async function advanceTurn(automated){
     }
     if(phase==='done'){render();return;}
   }
+  const zombieSpawns=finishZombieTurn(neutralZombies);
+  const zombieNotice=zombieSpawns?'중립 좀비 '+zombieSpawns+'기 생성':'';
   round++;
   if(round===floodStart-floodInterval&&floodWarningLimit())fieldSound('flood-warning');
   const floodNotice=advanceFlood();
@@ -1574,18 +1618,19 @@ async function advanceTurn(automated){
   for(const unit of own('blue'))if(!isLamp(unit)){unit.fired=false;unit.moved=false}
   if(autoProgress)openFactionBoosters('blue');
   const autoRecruitNotice=treasury?runAutoRecruit():'';
+  const zombieArrival=placeNeutralZombieIfAbsent()?'중립 좀비가 전장에 출현':'';
   if(!automated)fieldSound('turn');
   resolveChallenge(false,contacts);
   const clashNotice=rivalClash?sideNames[rivalClash.attacker.side]+' ↔ '+sideNames[rivalClash.defender.side]+' 교전':'';
   const newPacks=remainingBoosters('blue')-remainingBoosters('blue',round-1);
   const boosterNotice=!automated&&boosterDeliveryTurn(round)&&newPacks>0?'부스트팩 '+newPacks+'개 도착':'';
   const dailyNotice=!automated&&pendingDailyBonus('blue')?'이번 턴 무료 보상 도착':'';
-  message=[floodNotice,boosterNotice,dailyNotice,lampNotice,expirationNotice,playerSpecialNotice,blueOpeningNotice||clashNotice||summonNotice,autoRecruitNotice].filter(Boolean).join(' · ')||sideNames.blue+' 차례';
+  message=[floodNotice,boosterNotice,dailyNotice,lampNotice,zombieNotice,zombieArrival,expirationNotice,playerSpecialNotice,blueOpeningNotice||clashNotice||summonNotice,autoRecruitNotice].filter(Boolean).join(' · ')||sideNames.blue+' 차례';
   saveTurn();
   render();
   return !!(boosterNotice||dailyNotice);
 }
-function reset(preset=null,{boosters=mission.value==='random'&&!!boosterDraws}={}){
+function reset(preset=null,{boosters=mission.value==='random'&&!!boosterDraws,seedZombie=true}={}){
   autoProgress=false;
   orbitalAim=null;
   orbitalDeployments.clear();
@@ -1596,7 +1641,7 @@ function reset(preset=null,{boosters=mission.value==='random'&&!!boosterDraws}={
   const {field,formation,economy,river,signatureUnits}=missions[mission.value];
   setFactionNames(signatureUnits);
   buildMap(field);
-  prepareFlood();
+  prepareFlood(field);
   for(const [x,y] of navigableRiverTiles(river))tiles[index(x,y)].navigableRiver=true;
   factions=[...new Set(formation.map(([side])=>side))];
   document.querySelector('.field-hud').classList.toggle('multi-faction',factions.length>2);
@@ -1633,6 +1678,7 @@ function reset(preset=null,{boosters=mission.value==='random'&&!!boosterDraws}={
   round=1;
   phase='blue';
   collectIncome('blue');
+  if(seedZombie)placeNeutralZombieIfAbsent();
   message=boosters?'부스트팩에서 이번 작전의 생산 유닛을 해금하세요.':signatureUnits?'이번 작전의 아군은 '+sideNames.blue+' 진영입니다. 특수 유닛은 '+types[signatureUnits.blue].name+'입니다. 본부에서 첫 구매 '+firstSignatureCost+' G, 이후 '+repeatSignatureCost+' G로 생산할 수 있습니다.'
     :economy?'점령할 거점을 고르세요. 지시한 부대가 버티면 다음 턴에 확보합니다.':sideNames.blue+' 차례';
   resetMusicThreat();

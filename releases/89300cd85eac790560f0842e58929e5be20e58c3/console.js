@@ -228,7 +228,8 @@ function renderRoster(ready){
     const state=document.createElement('span');
     state.className=available?'roster-state available':'roster-state';
     state.textContent=isLamp(unit)?'휴면':available?'가능':phase==='blue'?'종료':'대기';
-    button.setAttribute('aria-label',name.textContent+' · 병력 '+hp.textContent+' · '+(available?'행동 가능':phase==='blue'?'행동 종료':'대기'));
+    const strengthLabel=unit.type==='ceo'?'체력 ':'병력 ';
+    button.setAttribute('aria-label',name.textContent+' · '+strengthLabel+hp.textContent+' · '+(available?'행동 가능':phase==='blue'?'행동 종료':'대기'));
     button.append(icon,name,hp,state);
     button.addEventListener('click',()=>{
       if(phase!=='blue'||engagement.open)return;
